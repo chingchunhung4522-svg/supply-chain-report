@@ -3,1627 +3,2227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>物流網路資安與數據隱私 — 專題報告</title>
+  <title>從線性供應鏈到智慧網路 — 專題報告</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* ─── TOKENS ─── */
+    /* ═══════════════════════════════════════════
+       DESIGN TOKENS — Kitty Academic Light Theme
+       ═══════════════════════════════════════════ */
     :root {
-      --bg-base:    #0d0f0e;
-      --bg-surface: #141916;
-      --bg-card:    #1a1f1c;
-      --bg-panel:   #1f2620;
-      --border:     #2a3530;
-      --border-hi:  #3a4f45;
+      /* Background palette */
+      --bg-base:      #fff8fb;
+      --bg-surface:   #ffffff;
+      --bg-card:      #fff0f6;
+      --bg-sidebar:   #fce4f0;
+      --bg-accent:    #ffd6ea;
 
-      --mil-green:  #4a7c59;
-      --mil-green2: #5a9468;
-      --neon:       #39ff7a;
-      --neon-dim:   rgba(57,255,122,.15);
-      --neon-glow:  0 0 12px rgba(57,255,122,.45);
+      /* Brand pink × academic navy */
+      --pink-100:     #ffe4f0;
+      --pink-200:     #ffc2dd;
+      --pink-400:     #f7799c;
+      --pink-500:     #e91e7a;
+      --pink-600:     #c4185e;
+      --navy-700:     #1e2d5a;
+      --navy-800:     #152046;
+      --navy-900:     #0d1530;
 
-      --amber:      #e8a240;
-      --red:        #e05252;
-      --blue:       #4aa8d8;
+      /* Semantic */
+      --primary:      #e91e7a;
+      --primary-dim:  rgba(233,30,122,.12);
+      --secondary:    #1e2d5a;
+      --accent:       #f7799c;
+      --success:      #22c55e;
+      --warning:      #f59e0b;
+      --info:         #3b82f6;
 
-      --text-hi:    #e8ede9;
-      --text-base:  #b4c4bb;
-      --text-muted: #6b8070;
-      --text-dim:   #3d5045;
+      /* Text */
+      --text-hi:      #1e2d5a;
+      --text-base:    #374151;
+      --text-muted:   #6b7280;
+      --text-light:   #9ca3af;
 
-      --sidebar-w:  260px;
-      --header-h:   58px;
-      --radius:     6px;
-      --radius-lg:  10px;
+      /* Border */
+      --border:       #fad4e8;
+      --border-hi:    #f7799c;
 
-      --font-ui:    'Segoe UI', system-ui, sans-serif;
-      --font-mono:  'Cascadia Code', 'Consolas', monospace;
+      /* Shadow */
+      --shadow-sm:    0 1px 4px rgba(233,30,122,.08);
+      --shadow-md:    0 4px 16px rgba(233,30,122,.12);
+      --shadow-lg:    0 8px 32px rgba(233,30,122,.16);
+
+      /* Radius */
+      --r-sm:  8px;
+      --r-md:  14px;
+      --r-lg:  20px;
+      --r-xl:  28px;
+
+      /* Sidebar width */
+      --sidebar-w: 260px;
+
+      /* Transition */
+      --ease: cubic-bezier(.4,0,.2,1);
     }
 
-    /* ─── RESET ─── */
+    /* ── RESET ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; font-size: 16px; }
     body {
+      font-family: 'Noto Sans TC', sans-serif;
       background: var(--bg-base);
       color: var(--text-base);
-      font-family: var(--font-ui);
-      font-size: 15px;
-      line-height: 1.65;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img, video { max-width: 100%; height: auto; display: block; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--pink-100); }
+    ::-webkit-scrollbar-thumb { background: var(--pink-400); border-radius: 3px; }
+
+    /* ════════════════════════════════════════════
+       LAYOUT
+       ════════════════════════════════════════════ */
+    .layout {
+      display: flex;
       min-height: 100vh;
     }
-    a { color: var(--neon); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    img, video { max-width: 100%; border-radius: var(--radius); }
-    h1,h2,h3,h4 { color: var(--text-hi); font-weight: 600; letter-spacing: .02em; }
 
-    /* ─── CAMOUFLAGE PATTERN ─── */
-    .camo-bg {
-      background-image:
-        radial-gradient(ellipse 80px 60px at 12% 20%,  #2e4a30 0%, transparent 100%),
-        radial-gradient(ellipse 120px 80px at 35% 55%, #1e3320 0%, transparent 100%),
-        radial-gradient(ellipse 70px 90px at 60% 15%,  #3a5c3a 0%, transparent 100%),
-        radial-gradient(ellipse 100px 60px at 78% 45%, #253d25 0%, transparent 100%),
-        radial-gradient(ellipse 90px 110px at 50% 80%, #2a4228 0%, transparent 100%),
-        radial-gradient(ellipse 60px 70px at 88% 75%,  #1a2e1a 0%, transparent 100%),
-        radial-gradient(ellipse 50px 80px at 22% 85%,  #344e32 0%, transparent 100%),
-        radial-gradient(ellipse 110px 50px at 65% 68%, #1c301c 0%, transparent 100%),
-        radial-gradient(ellipse 75px 95px at 5% 55%,   #2c4830 0%, transparent 100%),
-        radial-gradient(ellipse 95px 65px at 42% 30%,  #3e5e3a 0%, transparent 100%);
-      background-color: #111a11;
-      background-size: 400px 300px;
-    }
-
-    /* ─── FIGHTER JET SVG ─── */
-    .jet-decor {
-      position: absolute;
-      right: -10px; top: 50%;
-      transform: translateY(-55%) rotate(-15deg);
-      opacity: 0.13;
-      width: 260px;
-      pointer-events: none;
-      filter: drop-shadow(0 0 18px rgba(57,255,122,.5));
-      transition: opacity .3s;
-    }
-    .hero:hover .jet-decor { opacity: 0.22; }
-
-    .jet-sm {
-      width: 22px; height: 22px;
-      opacity: 0.7;
-      filter: drop-shadow(0 0 4px rgba(57,255,122,.6));
-      flex-shrink: 0;
-    }
-
-    /* ─── SCANLINE OVERLAY ─── */
-    body::before {
-      content:'';
-      position:fixed; inset:0; pointer-events:none; z-index:9999;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0,0,0,.06) 2px,
-        rgba(0,0,0,.06) 4px
-      );
-    }
-
-    /* ─── SIDEBAR ─── */
-    #sidebar {
+    /* ── SIDEBAR ── */
+    .sidebar {
       position: fixed;
       top: 0; left: 0;
       width: var(--sidebar-w);
       height: 100vh;
-      background: var(--bg-surface);
-      border-right: 1px solid var(--border);
-      background-image:
-        radial-gradient(ellipse 120px 80px at 15% 10%,  rgba(46,74,48,.35) 0%, transparent 100%),
-        radial-gradient(ellipse 90px 110px at 75% 30%,  rgba(30,51,32,.3)  0%, transparent 100%),
-        radial-gradient(ellipse 100px 70px at 30% 60%,  rgba(42,66,40,.3)  0%, transparent 100%),
-        radial-gradient(ellipse 80px 120px at 80% 75%,  rgba(26,46,26,.35) 0%, transparent 100%),
-        radial-gradient(ellipse 110px 60px at 10% 88%,  rgba(58,92,58,.25) 0%, transparent 100%);
+      background: var(--bg-sidebar);
+      border-right: 2px solid var(--border);
       display: flex;
       flex-direction: column;
-      z-index: 200;
-      transition: transform .3s ease;
-      overflow: hidden;
-    }
-    .sidebar-logo {
-      padding: 20px 22px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .sidebar-logo .badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--neon-dim);
-      border: 1px solid rgba(57,255,122,.3);
-      border-radius: 4px;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      color: var(--neon);
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-    .sidebar-logo .badge::before {
-      content:'';
-      width:6px; height:6px;
-      background: var(--neon);
-      border-radius:50%;
-      box-shadow: var(--neon-glow);
-      animation: blink 2s infinite;
-    }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
-
-    .sidebar-logo h1 {
-      font-size: 13px;
-      line-height: 1.4;
-      color: var(--text-hi);
-      font-weight: 700;
-    }
-    .sidebar-logo p { font-size: 11px; color: var(--text-muted); margin-top:3px; }
-
-    .nav-section { padding: 14px 12px 6px; }
-    .nav-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: .12em;
-      color: var(--text-dim);
-      padding: 0 10px 6px;
-      font-family: var(--font-mono);
-    }
-    .nav-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 9px 12px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background .15s, color .15s;
-      font-size: 13.5px;
-      color: var(--text-base);
-      border: 1px solid transparent;
-    }
-    .nav-item:hover { background: var(--bg-panel); color: var(--text-hi); }
-    .nav-item.active {
-      background: var(--neon-dim);
-      border-color: rgba(57,255,122,.25);
-      color: var(--neon);
-    }
-    .nav-item .icon { font-size: 15px; width: 20px; text-align:center; flex-shrink:0; }
-    .nav-item .num {
-      margin-left: auto;
-      font-size: 10px;
-      font-family: var(--font-mono);
-      background: var(--bg-panel);
-      border: 1px solid var(--border-hi);
-      border-radius: 3px;
-      padding: 1px 5px;
-      color: var(--text-muted);
-    }
-    .nav-item.active .num { background: rgba(57,255,122,.2); color: var(--neon); border-color: rgba(57,255,122,.3); }
-
-    .sidebar-footer {
-      margin-top: auto;
-      padding: 14px 20px;
-      border-top: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-    }
-
-    /* ─── TOPBAR ─── */
-    #topbar {
-      position: fixed;
-      top: 0;
-      left: var(--sidebar-w);
-      right: 0;
-      height: var(--header-h);
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      padding: 0 28px;
-      gap: 14px;
       z-index: 100;
+      overflow-y: auto;
+      transition: transform .3s var(--ease);
     }
-    #menu-toggle {
-      display: none;
-      background: none; border: none;
-      color: var(--text-base);
-      font-size: 20px;
-      cursor: pointer;
-      padding: 4px;
+
+    .sidebar-brand {
+      padding: 28px 24px 20px;
+      border-bottom: 2px dashed var(--pink-200);
     }
-    .topbar-title {
-      font-size: 14px;
-      color: var(--text-hi);
-      font-weight: 600;
+    .sidebar-brand .kitty-icon {
+      font-size: 2.4rem;
+      line-height: 1;
+      display: block;
+      margin-bottom: 8px;
     }
-    .topbar-crumb {
-      font-size: 12px;
+    .sidebar-brand h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .sidebar-brand p {
+      font-size: .72rem;
       color: var(--text-muted);
-      font-family: var(--font-mono);
+      margin-top: 2px;
     }
-    .topbar-right { margin-left: auto; display:flex; align-items:center; gap:10px; }
-    .status-pill {
-      display: flex; align-items: center; gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-hi);
-      border-radius: 20px;
-      padding: 4px 12px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
     }
-    .status-pill .dot {
-      width:7px; height:7px;
-      border-radius: 50%;
-      background: var(--neon);
-      box-shadow: var(--neon-glow);
-    }
-    .class-badge {
-      background: rgba(228,82,82,.15);
-      border: 1px solid rgba(228,82,82,.3);
-      color: var(--red);
-      font-size: 10px;
-      font-family: var(--font-mono);
+    .nav-section-label {
+      font-size: .65rem;
+      font-weight: 700;
       letter-spacing: .1em;
       text-transform: uppercase;
-      border-radius: 4px;
-      padding: 3px 8px;
+      color: var(--text-light);
+      padding: 12px 12px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--r-md);
+      font-size: .85rem;
+      font-weight: 500;
+      color: var(--text-base);
+      cursor: pointer;
+      transition: all .2s var(--ease);
+      margin-bottom: 2px;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+    }
+    .nav-item:hover {
+      background: var(--pink-200);
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .nav-item.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-item .icon { font-size: 1rem; flex-shrink: 0; }
+
+    .sidebar-footer {
+      padding: 16px 24px;
+      border-top: 2px dashed var(--pink-200);
+      font-size: .72rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .sidebar-footer .badge {
+      display: inline-block;
+      background: var(--primary-dim);
+      color: var(--primary);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-weight: 600;
+      margin-bottom: 4px;
     }
 
-    /* ─── MAIN ─── */
-    #main {
+    /* ── MOBILE HAMBURGER ── */
+    .hamburger {
+      display: none;
+      position: fixed;
+      top: 16px; left: 16px;
+      z-index: 200;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--r-sm);
+      width: 40px; height: 40px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.3);
+      z-index: 99;
+    }
+
+    /* ── MAIN CONTENT ── */
+    .main {
       margin-left: var(--sidebar-w);
-      padding-top: var(--header-h);
+      flex: 1;
       min-height: 100vh;
     }
 
-    /* ─── CONTENT ─── */
-    .content { padding: 36px 36px 80px; max-width: 1100px; }
-
-    /* ─── HERO ─── */
-    .hero {
-      background: linear-gradient(135deg, rgba(30,51,32,.92) 0%, rgba(13,26,14,.97) 100%);
-      border: 1px solid var(--border-hi);
-      border-radius: var(--radius-lg);
-      padding: 48px 44px;
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 36px;
+    /* ── TOP BAR ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: rgba(255,248,251,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
     }
-    .hero::before {
-      content:'';
-      position:absolute; inset:0;
-      background-image:
-        radial-gradient(ellipse 90px 70px at 10% 20%,  rgba(46,74,48,.55) 0%, transparent 100%),
-        radial-gradient(ellipse 130px 90px at 38% 60%, rgba(30,51,32,.5)  0%, transparent 100%),
-        radial-gradient(ellipse 80px 100px at 62% 10%, rgba(58,92,58,.45)  0%, transparent 100%),
-        radial-gradient(ellipse 110px 65px at 80% 50%, rgba(37,61,37,.5)  0%, transparent 100%),
-        radial-gradient(ellipse 95px 115px at 55% 85%, rgba(42,66,40,.45) 0%, transparent 100%),
-        radial-gradient(ellipse 65px 80px at 90% 80%,  rgba(26,46,26,.5)  0%, transparent 100%);
-      background-size: 100% 100%;
-      pointer-events:none;
-      z-index:0;
+    .topbar-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--secondary);
     }
-    .hero > * { position: relative; z-index: 1; }
-    .hero-tag {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      color: var(--neon);
-      border: 1px solid rgba(57,255,122,.3);
-      border-radius: 3px;
+    .topbar-meta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .tag {
+      font-size: .72rem;
+      font-weight: 600;
       padding: 3px 10px;
-      margin-bottom: 16px;
+      border-radius: 20px;
+      background: var(--pink-100);
+      color: var(--primary);
+      border: 1px solid var(--border);
     }
-    .hero h2 { font-size: 32px; line-height: 1.2; margin-bottom: 14px; }
-    .hero h2 span { color: var(--neon); }
-    .hero p { color: var(--text-base); max-width: 600px; margin-bottom: 28px; font-size: 15.5px; }
-    .hero-meta {
-      display: flex; gap: 28px; flex-wrap: wrap;
+    .tag.navy {
+      background: #eef0f8;
+      color: var(--secondary);
+      border-color: #c5cce8;
     }
-    .hero-meta-item { display:flex; flex-direction:column; gap:3px; }
-    .hero-meta-item .label { font-size: 10px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-family:var(--font-mono); }
-    .hero-meta-item .value { font-size: 13px; color: var(--text-hi); font-weight:600; }
 
-    /* ─── SECTION ─── */
-    .section { margin-bottom: 52px; }
+    /* ════════════════════════════════════════════
+       SECTIONS
+       ════════════════════════════════════════════ */
+    .content-body {
+      padding: 48px 40px;
+      max-width: 1100px;
+    }
+
+    section { margin-bottom: 72px; }
+
     .section-header {
-      display: flex; align-items: center; gap: 12px;
-      margin-bottom: 22px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .section-num {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--neon);
-      background: var(--neon-dim);
-      border: 1px solid rgba(57,255,122,.25);
-      border-radius: 4px;
-      padding: 3px 8px;
-      letter-spacing: .06em;
-    }
-    .section-title { font-size: 21px; }
-    .section-sub { font-size: 13px; color: var(--text-muted); margin-left: auto; font-family: var(--font-mono); }
-
-    /* ─── KPI STRIP ─── */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      display: flex;
+      align-items: center;
       gap: 14px;
       margin-bottom: 28px;
     }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      transition: border-color .2s;
+    .section-num {
+      width: 40px; height: 40px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .section-title-group h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--secondary);
+      line-height: 1.2;
+    }
+    .section-title-group p {
+      font-size: .8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ── HERO BANNER ── */
+    .hero {
+      background: linear-gradient(135deg, #fff0f8 0%, #e8f0ff 50%, #fff0f8 100%);
+      border: 2px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 56px 48px;
+      margin-bottom: 56px;
       position: relative;
       overflow: hidden;
     }
-    .kpi-card:hover { border-color: var(--border-hi); }
-    .kpi-card::after {
-      content:'';
-      position:absolute; top:0; left:0; right:0; height:2px;
+    .hero::before {
+      content: '🎀';
+      position: absolute;
+      top: -10px; right: 30px;
+      font-size: 8rem;
+      opacity: .08;
+      pointer-events: none;
     }
-    .kpi-card.green::after  { background: linear-gradient(90deg, var(--mil-green), var(--neon)); }
-    .kpi-card.amber::after  { background: linear-gradient(90deg, #a06020, var(--amber)); }
-    .kpi-card.red::after    { background: linear-gradient(90deg, #802020, var(--red)); }
-    .kpi-card.blue::after   { background: linear-gradient(90deg, #205060, var(--blue)); }
-    .kpi-label { font-size: 11px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:8px; }
-    .kpi-value { font-size: 30px; font-weight:700; color:var(--text-hi); line-height:1; }
-    .kpi-sub { font-size: 12px; color:var(--text-muted); margin-top:5px; }
-    .kpi-trend { font-size: 12px; margin-top:6px; }
-    .kpi-trend.up   { color: var(--red); }
-    .kpi-trend.down { color: var(--neon); }
+    .hero::after {
+      content: '🐱';
+      position: absolute;
+      bottom: -20px; left: 20px;
+      font-size: 10rem;
+      opacity: .06;
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--navy-800);
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .hero h1 span { color: var(--primary); }
+    .hero-desc {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 640px;
+      margin-bottom: 28px;
+      line-height: 1.8;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: .8rem;
+      font-weight: 500;
+      color: var(--text-base);
+      box-shadow: var(--shadow-sm);
+    }
 
-    /* ─── CARDS ─── */
+    /* ── CARDS ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px 24px;
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 24px;
+      transition: all .25s var(--ease);
+      position: relative;
     }
-    .card + .card { margin-top: 16px; }
-    .card-title { font-size: 14px; font-weight:600; color:var(--text-hi); margin-bottom:12px; }
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+    .card-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+    .card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+    .card .card-badge {
+      position: absolute;
+      top: 16px; right: 16px;
+      font-size: .65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--primary-dim);
+      color: var(--primary);
+    }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    /* ── TIMELINE ── */
+    .timeline { position: relative; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--pink-400), var(--pink-200));
+      border-radius: 2px;
+    }
+    .tl-item {
+      display: flex;
+      gap: 24px;
+      padding: 0 0 36px 0;
+      position: relative;
+    }
+    .tl-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px var(--pink-100);
+      position: relative;
+      z-index: 1;
+    }
+    .tl-body {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 18px 22px;
+      flex: 1;
+      transition: border-color .2s;
+    }
+    .tl-body:hover { border-color: var(--accent); }
+    .tl-era {
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .tl-body h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 8px;
+    }
+    .tl-body p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+    .tl-tags {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tl-tag {
+      font-size: .68rem;
+      padding: 2px 9px;
+      border-radius: 12px;
+      background: var(--pink-100);
+      color: var(--primary);
+      font-weight: 600;
+    }
 
-    /* ─── CHART WRAPPER ─── */
+    /* ── STAT CARDS ── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 22px 18px;
+      text-align: center;
+    }
+    .stat-card .stat-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-card .stat-label {
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+    .stat-card .stat-change {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--success);
+      margin-top: 4px;
+    }
+
+    /* ── CHART CONTAINERS ── */
     .chart-wrap {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px 24px;
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 28px;
+      margin-bottom: 24px;
     }
-    .chart-wrap canvas { display:block; }
+    .chart-wrap h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 4px;
+    }
+    .chart-wrap .chart-sub {
+      font-size: .78rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .chart-container { position: relative; }
 
-    /* ─── THREAT TABLE ─── */
-    .threat-table { width:100%; border-collapse:collapse; font-size:13.5px; }
-    .threat-table th {
-      text-align:left;
-      font-size:10.5px;
-      text-transform:uppercase;
-      letter-spacing:.1em;
-      color:var(--text-muted);
-      font-family:var(--font-mono);
-      padding:10px 14px;
-      border-bottom:1px solid var(--border-hi);
-      background:var(--bg-panel);
+    .chart-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
     }
-    .threat-table td {
-      padding:11px 14px;
-      border-bottom:1px solid var(--border);
-      color:var(--text-base);
-      vertical-align:top;
-    }
-    .threat-table tr:hover td { background:var(--bg-panel); }
-    .tag {
-      display:inline-block;
-      font-size:10px; font-family:var(--font-mono);
-      text-transform:uppercase; letter-spacing:.08em;
-      border-radius:3px; padding:2px 7px;
-    }
-    .tag.high   { background:rgba(224,82,82,.15);  color:var(--red);    border:1px solid rgba(224,82,82,.3); }
-    .tag.medium { background:rgba(232,162,64,.15); color:var(--amber);  border:1px solid rgba(232,162,64,.3); }
-    .tag.low    { background:rgba(74,168,216,.12); color:var(--blue);   border:1px solid rgba(74,168,216,.3); }
-    .tag.mil    { background:var(--neon-dim);       color:var(--neon);   border:1px solid rgba(57,255,122,.25); }
 
-    /* ─── TIMELINE ─── */
-    .timeline { list-style:none; padding:0; }
-    .timeline li {
-      position:relative;
-      padding:0 0 22px 28px;
+    /* ── TECH FEATURE BLOCKS ── */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
     }
-    .timeline li::before {
-      content:'';
-      position:absolute; left:0; top:6px;
-      width:10px; height:10px;
-      border-radius:50%;
-      background:var(--mil-green);
-      border:2px solid var(--neon);
-      box-shadow: var(--neon-glow);
+    .tech-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 26px;
+      transition: all .25s var(--ease);
     }
-    .timeline li::after {
-      content:'';
-      position:absolute; left:4px; top:18px;
-      width:2px; bottom:0;
-      background:var(--border-hi);
+    .tech-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-md);
     }
-    .timeline li:last-child::after { display:none; }
-    .timeline li:last-child { padding-bottom:0; }
-    .tl-year { font-family:var(--font-mono); font-size:11px; color:var(--neon); margin-bottom:3px; }
-    .tl-title { font-size:14px; font-weight:600; color:var(--text-hi); margin-bottom:4px; }
-    .tl-desc { font-size:13px; color:var(--text-base); }
+    .tech-card-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .tech-icon {
+      width: 52px; height: 52px;
+      border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      background: var(--pink-100);
+      flex-shrink: 0;
+    }
+    .tech-card h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .tech-card p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+    .tech-list {
+      list-style: none;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tech-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: .82rem;
+      color: var(--text-base);
+    }
+    .tech-list li::before {
+      content: '✿';
+      color: var(--primary);
+      flex-shrink: 0;
+      font-size: .75rem;
+      margin-top: 2px;
+    }
 
-    /* ─── ARCH DIAGRAM ─── */
-    .arch-layer {
-      display:flex; gap:10px;
-      margin-bottom:10px;
-      align-items:stretch;
+    /* ── COMPARISON TABLE ── */
+    .compare-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      font-size: .85rem;
     }
-    .arch-label {
-      width:110px; flex-shrink:0;
-      display:flex; align-items:center; justify-content:flex-end;
-      font-size:11px; font-family:var(--font-mono);
-      text-transform:uppercase; letter-spacing:.08em;
-      color:var(--text-muted);
-      padding-right:12px;
+    .compare-table thead th {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 18px;
+      text-align: left;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: .82rem;
+      letter-spacing: .03em;
     }
-    .arch-boxes { display:flex; gap:8px; flex-wrap:wrap; }
-    .arch-box {
-      background:var(--bg-panel);
-      border:1px solid var(--border-hi);
-      border-radius:var(--radius);
-      padding:9px 14px;
-      font-size:12.5px; color:var(--text-hi);
-      text-align:center; white-space:nowrap;
+    .compare-table thead th:first-child { border-radius: 0; }
+    .compare-table tbody tr:nth-child(even) td { background: var(--bg-card); }
+    .compare-table td {
+      padding: 13px 18px;
+      color: var(--text-base);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
     }
-    .arch-box.hi { border-color:rgba(57,255,122,.4); color:var(--neon); background:var(--neon-dim); }
-    .arch-connector {
-      width:110px; flex-shrink:0;
-      display:flex; align-items:center; justify-content:flex-end;
-      padding-right:12px;
-    }
-    .arch-line { width:2px; height:20px; background:var(--border-hi); margin: 0 auto 0 auto; }
-    .arch-arrow { text-align:center; font-size:12px; color:var(--text-dim); margin-right:0; }
+    .compare-table tbody tr:last-child td { border-bottom: none; }
+    .compare-table td .dot-bad  { color: #ef4444; font-weight: 700; }
+    .compare-table td .dot-good { color: var(--success); font-weight: 700; }
 
-    /* ─── LAW CARDS ─── */
-    .law-card {
-      background:var(--bg-card);
-      border:1px solid var(--border);
-      border-left:3px solid var(--mil-green);
-      border-radius:var(--radius-lg);
-      padding:18px 20px;
-      margin-bottom:14px;
+    /* ── VIDEO SECTION ── */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
     }
-    .law-card h4 { color:var(--text-hi); margin-bottom:6px; font-size:14.5px; }
-    .law-card .meta { display:flex; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
-    .law-card p { font-size:13.5px; color:var(--text-base); }
-
-    /* ─── CASE STUDY ─── */
-    .case-card {
-      background:var(--bg-card);
-      border:1px solid var(--border);
-      border-radius:var(--radius-lg);
-      overflow:hidden;
-      margin-bottom:20px;
+    .video-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      transition: all .25s var(--ease);
     }
-    .case-head {
-      background:var(--bg-panel);
-      border-bottom:1px solid var(--border);
-      padding:16px 22px;
-      display:flex; align-items:center; gap:14px;
+    .video-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
     }
-    .case-num {
-      font-family:var(--font-mono); font-size:11px;
-      background:var(--neon-dim); color:var(--neon);
-      border:1px solid rgba(57,255,122,.25);
-      border-radius:4px; padding:2px 8px;
+    .video-embed {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      background: var(--pink-100);
     }
-    .case-title { font-size:15px; font-weight:600; color:var(--text-hi); }
-    .case-body { padding:20px 22px; }
-    .case-body p { font-size:13.5px; color:var(--text-base); margin-bottom:10px; }
-    .impact-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-    .impact-chip {
-      background:var(--bg-panel); border:1px solid var(--border-hi);
-      border-radius:4px; padding:5px 12px;
-      font-size:12px; color:var(--text-base);
-    }
-    .impact-chip strong { color:var(--text-hi); }
-
-    /* ─── RECOMMENDATION ─── */
-    .rec-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap:16px; }
-    .rec-card {
-      background:var(--bg-card);
-      border:1px solid var(--border);
-      border-radius:var(--radius-lg);
-      padding:20px 22px;
-    }
-    .rec-icon { font-size:24px; margin-bottom:10px; }
-    .rec-card h4 { font-size:14px; color:var(--text-hi); margin-bottom:8px; }
-    .rec-card p { font-size:13px; color:var(--text-base); }
-    .rec-card ul { margin:8px 0 0 0; padding-left:16px; font-size:13px; color:var(--text-base); }
-    .rec-card ul li { margin-bottom:4px; }
-
-    /* ─── VIDEO SECTION ─── */
-    .video-wrap {
-      background:var(--bg-card);
-      border:1px solid var(--border);
-      border-radius:var(--radius-lg);
-      overflow:hidden;
-      margin-bottom:20px;
-    }
-    .video-head {
-      background:var(--bg-panel);
-      border-bottom:1px solid var(--border);
-      padding:12px 20px;
-      display:flex; align-items:center; gap:10px;
-    }
-    .video-head h4 { font-size:13.5px; color:var(--text-hi); }
-    .video-container {
-      position:relative; padding-top:56.25%; /* 16:9 */
-      background:#000;
-    }
-    .video-container iframe,
-    .video-container video {
-      position:absolute; inset:0;
-      width:100%; height:100%;
-      border:0; border-radius:0;
+    .video-embed iframe {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      border: none;
     }
     .video-placeholder {
-      position:absolute; inset:0;
-      display:flex; flex-direction:column;
-      align-items:center; justify-content:center;
-      background:linear-gradient(135deg,#0d1a10 0%,#0a0f0c 100%);
-      color:var(--text-muted);
-      gap:12px;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+      padding: 24px;
     }
     .video-placeholder .play-btn {
-      width:64px; height:64px;
-      border-radius:50%;
-      background:var(--neon-dim);
-      border:2px solid rgba(57,255,122,.4);
-      display:flex; align-items:center; justify-content:center;
-      font-size:24px; cursor:pointer;
-      transition: box-shadow .2s, border-color .2s;
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: var(--shadow-md);
+      transition: transform .2s;
     }
-    .video-placeholder .play-btn:hover {
-      box-shadow: var(--neon-glow);
-      border-color: rgba(57,255,122,.8);
+    .video-placeholder:hover .play-btn { transform: scale(1.08); }
+    .video-meta {
+      padding: 18px 20px;
     }
-    .video-placeholder p { font-size:12px; font-family:var(--font-mono); color:var(--text-dim); }
+    .video-meta h4 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .92rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 6px;
+    }
+    .video-meta p {
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+    .video-meta .vid-tag {
+      font-size: .66rem;
+      font-weight: 600;
+      background: var(--pink-100);
+      color: var(--primary);
+      border-radius: 10px;
+      padding: 2px 8px;
+      display: inline-block;
+      margin-top: 8px;
+    }
 
-    /* ─── PROGRESS BAR ─── */
-    .prog-list { display:flex; flex-direction:column; gap:14px; }
-    .prog-item label {
-      display:flex; justify-content:space-between;
-      font-size:13px; color:var(--text-base); margin-bottom:6px;
+    /* ── CASE STUDY ── */
+    .case-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
     }
-    .prog-item label span { color:var(--text-hi); font-weight:600; }
-    .prog-track {
-      height:6px; background:var(--bg-panel);
-      border-radius:4px; overflow:hidden;
+    .case-card {
+      background: var(--bg-surface);
+      border: 2px solid var(--border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      transition: all .25s var(--ease);
+    }
+    .case-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+    .case-header {
+      padding: 20px 22px 16px;
+      background: linear-gradient(135deg, var(--pink-100), #e8f0ff);
+      border-bottom: 2px solid var(--border);
+    }
+    .case-emoji { font-size: 2.2rem; margin-bottom: 8px; display: block; }
+    .case-header h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .case-header .company {
+      font-size: .75rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .case-body {
+      padding: 18px 22px;
+    }
+    .case-body p {
+      font-size: .83rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 12px;
+    }
+    .kpi-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .kpi-item {
+      text-align: center;
+    }
+    .kpi-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+    }
+    .kpi-label {
+      font-size: .68rem;
+      color: var(--text-muted);
+    }
+
+    /* ── CONCLUSION / CALLOUT ── */
+    .callout {
+      background: linear-gradient(135deg, #fff0f8 0%, #eef0ff 100%);
+      border: 2px solid var(--pink-200);
+      border-radius: var(--r-xl);
+      padding: 36px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .callout::before {
+      content: '💡';
+      position: absolute;
+      top: -8px; right: 28px;
+      font-size: 6rem;
+      opacity: .08;
+    }
+    .callout h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 14px;
+    }
+    .callout p {
+      font-size: .9rem;
+      color: var(--text-base);
+      line-height: 1.8;
+      max-width: 700px;
+    }
+    .callout-list {
+      margin-top: 16px;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .callout-list li {
+      display: flex;
+      gap: 10px;
+      font-size: .88rem;
+      color: var(--text-base);
+    }
+    .callout-list li .bullet {
+      color: var(--primary);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ── REFERENCES ── */
+    .ref-list {
+      list-style: none;
+      counter-reset: ref;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ref-list li {
+      counter-increment: ref;
+      display: flex;
+      gap: 12px;
+      font-size: .82rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .ref-list li::before {
+      content: '[' counter(ref) ']';
+      color: var(--primary);
+      font-weight: 700;
+      flex-shrink: 0;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* ── PROGRESS BARS ── */
+    .prog-item { margin-bottom: 16px; }
+    .prog-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text-base);
+      margin-bottom: 6px;
+    }
+    .prog-bar {
+      height: 10px;
+      background: var(--pink-100);
+      border-radius: 5px;
+      overflow: hidden;
     }
     .prog-fill {
-      height:100%; border-radius:4px;
-      background:linear-gradient(90deg, var(--mil-green), var(--neon));
-      position:relative;
+      height: 100%;
+      background: linear-gradient(90deg, var(--pink-400), var(--primary));
+      border-radius: 5px;
+      transition: width 1.2s var(--ease);
     }
+
+    /* ── BACK TO TOP ── */
+    .back-top {
+      position: fixed;
+      bottom: 28px; right: 28px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px; height: 44px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      transition: all .2s var(--ease);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .back-top.visible { opacity: 1; pointer-events: auto; }
+    .back-top:hover { transform: scale(1.1); }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--pink-200), transparent);
+      margin: 0 0 48px;
+    }
+
+    /* ══════════════════════════════════════
+       RESPONSIVE
+       ══════════════════════════════════════ */
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .hamburger { display: flex; align-items: center; justify-content: center; }
+      .main { margin-left: 0; }
+      .topbar { padding: 14px 20px 14px 68px; }
+      .content-body { padding: 32px 20px; }
+      .hero { padding: 36px 28px; }
+      .hero h1 { font-size: 1.8rem; }
+      .chart-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 { font-size: 1.4rem; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ── ANIMATION ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp .5s var(--ease) both; }
+    section { animation: fadeUp .6s var(--ease) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* ══════════════════════════════════════
+       HELLO KITTY DECORATIONS
+       ══════════════════════════════════════ */
+
+    /* floating kitty face — fixed corner */
+    .kitty-corner {
+      position: fixed;
+      bottom: 80px; right: 28px;
+      width: 54px; height: 54px;
+      z-index: 90;
+      opacity: .85;
+      transition: transform .3s var(--ease), opacity .3s;
+      cursor: default;
+    }
+    .kitty-corner:hover { transform: scale(1.15) rotate(-6deg); opacity: 1; }
+
+    /* floating bows scattered on bg */
+    .bow-float {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      animation: bowBob 4s ease-in-out infinite;
+      opacity: .18;
+      font-size: 1.4rem;
+    }
+    .bow-float:nth-child(1) { top: 12%; left: 3%;  animation-delay: 0s;   font-size: 1rem; }
+    .bow-float:nth-child(2) { top: 40%; left: 1%;  animation-delay: 1.2s; font-size: 1.6rem; }
+    .bow-float:nth-child(3) { top: 70%; left: 4%;  animation-delay: 2.4s; font-size: .9rem; }
+    .bow-float:nth-child(4) { top: 88%; left: 2%;  animation-delay: 0.7s; font-size: 1.2rem; }
+
+    @keyframes bowBob {
+      0%,100% { transform: translateY(0) rotate(-8deg); }
+      50%      { transform: translateY(-10px) rotate(8deg); }
+    }
+
+    /* kitty SVG inline styles */
+    .kitty-svg-wrap {
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* sidebar kitty head */
+    .sidebar-kitty {
+      display: flex;
+      justify-content: center;
+      padding: 20px 0 8px;
+    }
+
+    /* section header bow accent */
+    .section-num-bow {
+      position: relative;
+    }
+    .section-num-bow::after {
+      content: '🎀';
+      position: absolute;
+      top: -10px; right: -12px;
+      font-size: .75rem;
+    }
+
+    /* kitty divider paws */
+    .paw-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 48px;
+      color: var(--pink-200);
+      font-size: 1rem;
+    }
+    .paw-divider::before,
+    .paw-divider::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--pink-200));
+    }
+    .paw-divider::after {
+      background: linear-gradient(270deg, transparent, var(--pink-200));
+    }
+
+    /* card kitty ear corners */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 14px;
+      width: 12px; height: 10px;
+      background: var(--pink-200);
+      clip-path: polygon(0 100%, 50% 0, 100% 100%);
+      transition: background .2s;
+    }
+    .card:hover::before { background: var(--accent); }
+
+    /* hero kitty badge */
+    .kitty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #fff0f8, #ffe4f0);
+      border: 2px solid var(--pink-200);
+      border-radius: 30px;
+      padding: 8px 18px;
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    /* progress bar paw tip */
+    .prog-fill { position: relative; }
     .prog-fill::after {
-      content:'';
-      position:absolute; right:0; top:-3px;
-      width:12px; height:12px;
-      border-radius:50%;
-      background:var(--neon);
-      box-shadow:var(--neon-glow);
+      content: '🐾';
+      position: absolute;
+      right: -2px; top: 50%;
+      transform: translateY(-50%);
+      font-size: .65rem;
+      line-height: 1;
     }
 
-    /* ─── SCROLLBAR ─── */
-    ::-webkit-scrollbar { width:6px; height:6px; }
-    ::-webkit-scrollbar-track { background:var(--bg-base); }
-    ::-webkit-scrollbar-thumb { background:var(--border-hi); border-radius:4px; }
-    ::-webkit-scrollbar-thumb:hover { background:var(--mil-green); }
-
-    /* ─── MOBILE ─── */
-    #sidebar-overlay {
-      display:none;
-      position:fixed; inset:0;
-      background:rgba(0,0,0,.6);
-      z-index:190;
-    }
-    @media(max-width:900px) {
-      #sidebar { transform: translateX(-100%); }
-      #sidebar.open { transform: translateX(0); }
-      #sidebar-overlay.show { display:block; }
-      #topbar { left:0; }
-      #main  { margin-left:0; }
-      #menu-toggle { display:block; }
-      .grid-2 { grid-template-columns:1fr; }
-      .grid-3 { grid-template-columns:1fr; }
-      .content { padding:20px 16px 60px; }
-      .hero { padding:28px 20px; }
-      .hero h2 { font-size:24px; }
-      .arch-label { width:70px; font-size:9px; }
+    /* stat card bow decoration */
+    .stat-card { position: relative; overflow: hidden; }
+    .stat-card::after {
+      content: '🎀';
+      position: absolute;
+      top: 8px; right: 10px;
+      font-size: .75rem;
+      opacity: .35;
     }
 
-    /* ─── HIDDEN SECTIONS ─── */
-    .page-section { display:none; }
-    .page-section.active { display:block; }
+    /* nav item kitty paw on active */
+    .nav-item.active::before {
+      content: '🐾';
+      font-size: .65rem;
+      margin-right: -4px;
+    }
+
+    /* topbar kitty */
+    .topbar-kitty {
+      font-size: 1.3rem;
+      margin-right: 4px;
+    }
+
+    /* bow ribbon on section titles */
+    .section-title-group h2::after {
+      content: ' 🎀';
+      font-size: .9rem;
+      opacity: .6;
+    }
+
+    /* kitty watermark in hero */
+    .hero-kitty-watermark {
+      position: absolute;
+      right: 48px; bottom: 16px;
+      opacity: .07;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
 
-<!-- SIDEBAR OVERLAY -->
-<div id="sidebar-overlay" onclick="closeSidebar()"></div>
+<!-- ═══ FLOATING BOW DECORATIONS ═══ -->
+<span class="bow-float">🎀</span>
+<span class="bow-float">🎀</span>
+<span class="bow-float">🎀</span>
+<span class="bow-float">🎀</span>
 
-<!-- SIDEBAR -->
-<nav id="sidebar">
-  <div class="sidebar-logo">
-    <div class="badge">CLASSIFIED</div>
-    <h1>物流網路資安<br>與數據隱私</h1>
+<!-- ═══ FIXED CORNER KITTY ═══ -->
+<div class="kitty-corner" title="Hello Kitty！">
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <!-- head -->
+    <ellipse cx="50" cy="54" rx="38" ry="36" fill="#fff" stroke="#ffc2dd" stroke-width="2"/>
+    <!-- left ear -->
+    <polygon points="18,28 12,8 32,20" fill="#fff" stroke="#ffc2dd" stroke-width="2"/>
+    <!-- right ear -->
+    <polygon points="82,28 88,8 68,20" fill="#fff" stroke="#ffc2dd" stroke-width="2"/>
+    <!-- ear inner -->
+    <polygon points="20,26 15,12 30,21" fill="#ffc2dd"/>
+    <polygon points="80,26 85,12 70,21" fill="#ffc2dd"/>
+    <!-- bow -->
+    <ellipse cx="82" cy="26" rx="12" ry="8" fill="#e91e7a" opacity=".9"/>
+    <ellipse cx="82" cy="26" rx="6" ry="4" fill="#fff" opacity=".4"/>
+    <!-- left eye dot -->
+    <ellipse cx="38" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+    <!-- right eye dot -->
+    <ellipse cx="62" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+    <!-- nose -->
+    <ellipse cx="50" cy="62" rx="3" ry="2" fill="#e91e7a"/>
+    <!-- whiskers left -->
+    <line x1="14" y1="60" x2="44" y2="63" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="14" y1="66" x2="44" y2="65" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- whiskers right -->
+    <line x1="86" y1="60" x2="56" y2="63" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="86" y1="66" x2="56" y2="65" stroke="#6b7280" stroke-width="1.2" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<button class="hamburger" id="hamburger" aria-label="開啟選單">☰</button>
+<div class="sidebar-overlay" id="overlay"></div>
+
+<nav class="sidebar" id="sidebar">
+  <!-- Kitty face in sidebar -->
+  <div class="sidebar-kitty">
+    <svg width="72" height="72" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="54" rx="38" ry="36" fill="#fff" stroke="#ffc2dd" stroke-width="2.5"/>
+      <polygon points="18,28 12,8 32,20" fill="#fff" stroke="#ffc2dd" stroke-width="2"/>
+      <polygon points="82,28 88,8 68,20" fill="#fff" stroke="#ffc2dd" stroke-width="2"/>
+      <polygon points="20,26 15,12 30,21" fill="#ffc2dd"/>
+      <polygon points="80,26 85,12 70,21" fill="#ffc2dd"/>
+      <!-- big bow -->
+      <polygon points="72,14 82,22 92,14 82,6" fill="#e91e7a"/>
+      <ellipse cx="82" cy="14" rx="4" ry="4" fill="#fff" opacity=".5"/>
+      <ellipse cx="38" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+      <ellipse cx="62" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+      <ellipse cx="50" cy="62" rx="3" ry="2" fill="#e91e7a"/>
+      <line x1="14" y1="60" x2="44" y2="63" stroke="#9ca3af" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="14" y1="66" x2="44" y2="65" stroke="#9ca3af" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="86" y1="60" x2="56" y2="63" stroke="#9ca3af" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="86" y1="66" x2="56" y2="65" stroke="#9ca3af" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sidebar-brand">
+    <h2>智慧供應鏈</h2>
     <p>專題研究報告 · 2025</p>
   </div>
 
-  <div class="nav-section">
-    <div class="nav-label">主要章節</div>
-    <div class="nav-item active" onclick="showSection('s0',this)">
-      <span class="icon">◈</span> 執行摘要
-      <span class="num">01</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s1',this)">
-      <span class="icon">⚠</span> 威脅分析
-      <span class="num">02</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s2',this)">
-      <span class="icon">⚖</span> 數據隱私法規
-      <span class="num">03</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s3',this)">
-      <span class="icon">🛡</span> 資安架構
-      <span class="num">04</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s4',this)">
-      <span class="icon">📋</span> 案例研究
-      <span class="num">05</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s5',this)">
-      <span class="icon">✦</span> 建議對策
-      <span class="num">06</span>
-    </div>
-    <div class="nav-item" onclick="showSection('s6',this)">
-      <span class="icon">▶</span> 影片資源
-      <span class="num">07</span>
-    </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">報告內容</div>
+    <a class="nav-item active" href="#intro">
+      <span class="icon">🏠</span> 前言與背景
+    </a>
+    <a class="nav-item" href="#evolution">
+      <span class="icon">📈</span> 供應鏈演進
+    </a>
+    <a class="nav-item" href="#comparison">
+      <span class="icon">⚖️</span> 線性 vs 智慧
+    </a>
+    <a class="nav-item" href="#technology">
+      <span class="icon">🔬</span> 核心技術
+    </a>
+    <a class="nav-item" href="#trends">
+      <span class="icon">📊</span> 趨勢數據
+    </a>
+    <a class="nav-item" href="#cases">
+      <span class="icon">🏢</span> 實際案例
+    </a>
+    <a class="nav-item" href="#videos">
+      <span class="icon">🎬</span> 影音資源
+    </a>
+    <a class="nav-item" href="#conclusion">
+      <span class="icon">🎯</span> 結論建議
+    </a>
+    <a class="nav-item" href="#references">
+      <span class="icon">📚</span> 參考文獻
+    </a>
   </div>
 
   <div class="sidebar-footer">
-    REPORT · REV 3.1<br>
-    LAST UPDATE · 2025-06-21
+    <div class="badge">🎀 Academic Research</div><br/>
+    從線性到網路<br/>供應鏈智慧化研究
   </div>
 </nav>
 
-<!-- TOPBAR -->
-<div id="topbar">
-  <button id="menu-toggle" onclick="toggleSidebar()">☰</button>
-  <span class="topbar-title">物流網路資安與數據隱私</span>
-  <span class="topbar-crumb" id="topbar-crumb">/ 執行摘要</span>
-  <div class="topbar-right">
-    <div class="status-pill"><div class="dot"></div>系統監控中</div>
-    <div class="class-badge">機密報告</div>
-  </div>
-</div>
+<!-- ═══ MAIN ═══ -->
+<div class="layout">
+  <main class="main">
 
-<!-- MAIN -->
-<main id="main">
-<div class="content">
-
-<!-- ════════ S0 執行摘要 ════════ -->
-<div class="page-section active" id="s0">
-  <div class="hero">
-    <!-- Fighter Jet Decoration -->
-    <svg class="jet-decor" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- fuselage -->
-      <ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/>
-      <!-- nose cone -->
-      <polygon points="100,20 90,80 110,80" fill="#39ff7a"/>
-      <!-- main wings -->
-      <polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/>
-      <!-- rear delta fins -->
-      <polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/>
-      <!-- canards -->
-      <polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/>
-      <!-- cockpit -->
-      <ellipse cx="100" cy="95" rx="7" ry="16" fill="#0d2010" stroke="#39ff7a" stroke-width="1.5"/>
-      <!-- engine exhausts -->
-      <ellipse cx="88"  cy="282" rx="5" ry="8" fill="#1a3020"/>
-      <ellipse cx="112" cy="282" rx="5" ry="8" fill="#1a3020"/>
-      <!-- engine glow -->
-      <ellipse cx="88"  cy="290" rx="4" ry="5" fill="#39ff7a" opacity=".6"/>
-      <ellipse cx="112" cy="290" rx="4" ry="5" fill="#39ff7a" opacity=".6"/>
-      <!-- centerline detail -->
-      <line x1="100" y1="60" x2="100" y2="270" stroke="#0d2010" stroke-width="1.5" stroke-dasharray="6 4"/>
-    </svg>
-
-    <div class="hero-tag">▸ 執行摘要 · EXECUTIVE SUMMARY</div>
-    <h2>物流供應鏈的<span>資安危機</span>已全面升溫</h2>
-    <p>全球物流產業每日傳輸數以億計的貨物追蹤、客戶個資與金流資訊，成為網路攻擊者的高價值目標。本報告系統性梳理威脅態勢、法規遵循要求與縱深防禦架構，提供具體可行的對策路線圖。</p>
-    <div class="hero-meta">
-      <div class="hero-meta-item">
-        <span class="label">報告年份</span>
-        <span class="value">2025 Q2</span>
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="topbar-title">
+        <svg class="topbar-kitty" width="22" height="22" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;margin-right:6px">
+          <ellipse cx="50" cy="54" rx="38" ry="36" fill="#fff" stroke="#ffc2dd" stroke-width="3"/>
+          <polygon points="18,28 12,8 32,20" fill="#fff" stroke="#ffc2dd" stroke-width="2.5"/>
+          <polygon points="82,28 88,8 68,20" fill="#fff" stroke="#ffc2dd" stroke-width="2.5"/>
+          <polygon points="20,26 15,12 30,21" fill="#ffc2dd"/>
+          <polygon points="80,26 85,12 70,21" fill="#ffc2dd"/>
+          <polygon points="70,10 82,20 94,10 82,0" fill="#e91e7a"/>
+          <ellipse cx="38" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+          <ellipse cx="62" cy="52" rx="4" ry="4.5" fill="#1e2d5a"/>
+          <ellipse cx="50" cy="62" rx="3" ry="2" fill="#e91e7a"/>
+          <line x1="14" y1="60" x2="44" y2="63" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="86" y1="60" x2="56" y2="63" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        從線性供應鏈到智慧網路
       </div>
-      <div class="hero-meta-item">
-        <span class="label">研究範疇</span>
-        <span class="value">全球物流產業</span>
-      </div>
-      <div class="hero-meta-item">
-        <span class="label">風險等級</span>
-        <span class="value" style="color:var(--red)">極高 ▲</span>
-      </div>
-      <div class="hero-meta-item">
-        <span class="label">章節數</span>
-        <span class="value">6 + 附件</span>
+      <div class="topbar-meta">
+        <span class="tag">🎀 專題報告</span>
+        <span class="tag navy">2025年</span>
+        <span class="tag">供應鏈管理</span>
       </div>
     </div>
-  </div>
 
-  <!-- KPI -->
-  <div class="kpi-grid">
-    <div class="kpi-card red">
-      <div class="kpi-label">2024 物流業資安事件</div>
-      <div class="kpi-value">2,847</div>
-      <div class="kpi-sub">已通報事件件數</div>
-      <div class="kpi-trend up">↑ 38% YoY</div>
-    </div>
-    <div class="kpi-card amber">
-      <div class="kpi-label">平均損失金額</div>
-      <div class="kpi-value">$4.9M</div>
-      <div class="kpi-sub">每次資料外洩（USD）</div>
-      <div class="kpi-trend up">↑ 12% vs 2023</div>
-    </div>
-    <div class="kpi-card blue">
-      <div class="kpi-label">受影響企業比例</div>
-      <div class="kpi-value">67%</div>
-      <div class="kpi-sub">全球物流企業曾遭攻擊</div>
-      <div class="kpi-trend up">↑ 9%</div>
-    </div>
-    <div class="kpi-card green">
-      <div class="kpi-label">平均偵測時間 (MTTD)</div>
-      <div class="kpi-value">194天</div>
-      <div class="kpi-sub">供應鏈攻擊潛伏週期</div>
-      <div class="kpi-trend down">↓ 改善中</div>
-    </div>
-  </div>
+    <div class="content-body">
 
-  <!-- 摘要說明 -->
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-title">報告範疇與方法</div>
-      <p style="font-size:13.5px;color:var(--text-base)">本報告採用 NIST CSF 2.0 框架，結合 MITRE ATT&CK for ICS 矩陣，針對第三方物流（3PL）、電商倉儲、跨境清關等場景進行系統性威脅建模與風險評估。數據來源涵蓋 Verizon DBIR、IBM X-Force、CrowdStrike 全球威脅報告及台灣 TWCERT/CC 公告。</p>
-    </div>
-    <div class="card">
-      <div class="card-title">三大核心發現</div>
-      <ul style="font-size:13.5px;color:var(--text-base);padding-left:18px;line-height:2">
-        <li>勒索軟體針對物流控制系統攻擊量 <strong style="color:var(--red)">年增 84%</strong></li>
-        <li>供應商 API 整合是最主要入侵向量（佔 41%）</li>
-        <li>GDPR、個資法的不合規罰款在台灣及歐盟均創新高</li>
-      </ul>
-    </div>
-  </div>
-
-  <!-- 趨勢折線圖 -->
-  <div class="section-header" style="margin-top:32px">
-    <span class="section-num">TREND</span>
-    <h3 class="section-title">物流業資安事件趨勢（2020–2025）</h3>
-  </div>
-  <div class="chart-wrap">
-    <canvas id="chartTrend" height="90"></canvas>
-  </div>
-</div>
-
-<!-- ════════ S1 威脅分析 ════════ -->
-<div class="page-section" id="s1">
-  <div class="section-header">
-    <span class="section-num">02</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">威脅分析</h2>
-    <span class="section-sub">THREAT ANALYSIS</span>
-  </div>
-
-  <!-- 威脅類型橫條圖 -->
-  <div class="grid-2" style="margin-bottom:20px">
-    <div class="chart-wrap">
-      <div class="card-title" style="margin-bottom:14px">攻擊向量分佈</div>
-      <div style="position:relative;height:280px">
-        <canvas id="chartVector"></canvas>
-      </div>
-    </div>
-    <div class="chart-wrap">
-      <div class="card-title" style="margin-bottom:14px">威脅嚴重度分層</div>
-      <div style="position:relative;height:280px">
-        <canvas id="chartSeverity"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- 威脅清單 -->
-  <div class="card" style="padding:0;overflow:hidden">
-    <table class="threat-table">
-      <thead>
-        <tr>
-          <th>威脅類型</th>
-          <th>攻擊向量</th>
-          <th>目標資產</th>
-          <th>嚴重度</th>
-          <th>發生頻率</th>
-          <th>MITRE ID</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong style="color:var(--text-hi)">勒索軟體</strong><br><small>Ransomware-as-a-Service</small></td>
-          <td>釣魚郵件、RDP 暴力破解</td>
-          <td>WMS、ERP、OT 系統</td>
-          <td><span class="tag high">CRITICAL</span></td>
-          <td>極高</td>
-          <td><span class="tag mil">T1486</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">供應鏈攻擊</strong><br><small>Third-party Compromise</small></td>
-          <td>惡意軟體更新、API 後門</td>
-          <td>SaaS 平台、EDI 接口</td>
-          <td><span class="tag high">HIGH</span></td>
-          <td>高</td>
-          <td><span class="tag mil">T1195</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">資料外洩</strong><br><small>Data Exfiltration</small></td>
-          <td>內部威脅、SQL 注入</td>
-          <td>客戶個資、貨運清單</td>
-          <td><span class="tag high">HIGH</span></td>
-          <td>高</td>
-          <td><span class="tag mil">T1048</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">DDoS 攻擊</strong><br><small>Distributed Denial of Service</small></td>
-          <td>殭屍網路、IoT 設備</td>
-          <td>電商平台、追蹤系統</td>
-          <td><span class="tag medium">MEDIUM</span></td>
-          <td>中</td>
-          <td><span class="tag mil">T1498</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">GPS 欺騙</strong><br><small>GPS Spoofing</small></td>
-          <td>無線干擾、假信號注入</td>
-          <td>車輛追蹤、無人機</td>
-          <td><span class="tag medium">MEDIUM</span></td>
-          <td>低</td>
-          <td><span class="tag mil">T0860</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">中間人攻擊</strong><br><small>Man-in-the-Middle</small></td>
-          <td>未加密 Wi-Fi、ARP 毒化</td>
-          <td>倉儲 RF 掃描、IoT</td>
-          <td><span class="tag medium">MEDIUM</span></td>
-          <td>中</td>
-          <td><span class="tag mil">T1557</span></td>
-        </tr>
-        <tr>
-          <td><strong style="color:var(--text-hi)">內部威脅</strong><br><small>Insider Threat</small></td>
-          <td>特權濫用、社交工程</td>
-          <td>系統日誌、貨運路線</td>
-          <td><span class="tag low">LOW-MED</span></td>
-          <td>低</td>
-          <td><span class="tag mil">T1078</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- 攻擊鏈說明 -->
-  <div class="card" style="margin-top:16px">
-    <div class="card-title">典型供應鏈攻擊鏈（Kill Chain）</div>
-    <div style="display:flex;gap:0;align-items:center;flex-wrap:wrap;margin-top:10px">
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--text-hi)">偵察<br><small style="color:var(--text-muted)">Recon</small></div>
-      </div>
-      <div style="color:var(--mil-green);font-size:18px;padding:0 4px">→</div>
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--text-hi)">武裝化<br><small style="color:var(--text-muted)">Weaponize</small></div>
-      </div>
-      <div style="color:var(--mil-green);font-size:18px;padding:0 4px">→</div>
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--text-hi)">投遞<br><small style="color:var(--text-muted)">Delivery</small></div>
-      </div>
-      <div style="color:var(--mil-green);font-size:18px;padding:0 4px">→</div>
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--text-hi)">漏洞利用<br><small style="color:var(--text-muted)">Exploit</small></div>
-      </div>
-      <div style="color:var(--mil-green);font-size:18px;padding:0 4px">→</div>
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:rgba(224,82,82,.12);border:1px solid rgba(224,82,82,.3);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--red)">橫向移動<br><small>Lateral Move</small></div>
-      </div>
-      <div style="color:var(--red);font-size:18px;padding:0 4px">→</div>
-      <div style="text-align:center;padding:0 6px">
-        <div style="background:rgba(224,82,82,.12);border:1px solid rgba(224,82,82,.3);border-radius:6px;padding:10px 14px;font-size:12px;color:var(--red)">資料竊取<br><small>Exfiltration</small></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ════════ S2 法規 ════════ -->
-<div class="page-section" id="s2">
-  <div class="section-header">
-    <span class="section-num">03</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">數據隱私法規</h2>
-    <span class="section-sub">COMPLIANCE & REGULATIONS</span>
-  </div>
-
-  <div class="law-card">
-    <h4>🇪🇺 GDPR — 歐盟一般資料保護規則</h4>
-    <div class="meta">
-      <span class="tag mil">生效：2018</span>
-      <span class="tag medium">最高罰款：€2000萬 或 全球營收 4%</span>
-      <span class="tag low">適用：處理歐盟公民資料的物流企業</span>
-    </div>
-    <p>跨境物流企業在處理歐盟客戶訂單時，必須遵守資料最小化原則、明確的同意機制，及 72 小時資料外洩通報義務。DHL、FedEx 等跨國物流商已投入超過 1 億歐元進行 GDPR 合規改造。</p>
-  </div>
-
-  <div class="law-card" style="border-left-color:var(--amber)">
-    <h4>🇺🇸 CCPA / CPRA — 加州消費者隱私法</h4>
-    <div class="meta">
-      <span class="tag mil">生效：2020 / 2023</span>
-      <span class="tag medium">罰款：$2,500–$7,500 / 件</span>
-      <span class="tag low">適用：在加州營運的物流平台</span>
-    </div>
-    <p>賦予消費者刪除個資、拒絕販售個資的權利。美國物流平台須在隱私政策中揭露資料共享第三方清單，並提供「不販售我的個人資訊」選項。</p>
-  </div>
-
-  <div class="law-card" style="border-left-color:var(--blue)">
-    <h4>🇹🇼 個人資料保護法 — 台灣個資法</h4>
-    <div class="meta">
-      <span class="tag mil">修正：2023</span>
-      <span class="tag medium">罰款：最高 NT$1500萬</span>
-      <span class="tag low">適用：在台灣蒐集、處理或利用個資</span>
-    </div>
-    <p>台灣物流業蒐集姓名、電話、地址等個資時需取得書面或電子同意，並於隱私聲明中揭露利用目的。跨境傳輸個資至未達同等保護水準之國家須申請審核。</p>
-  </div>
-
-  <div class="law-card" style="border-left-color:var(--red)">
-    <h4>🇨🇳 PIPL — 中國個人信息保護法</h4>
-    <div class="meta">
-      <span class="tag mil">生效：2021</span>
-      <span class="tag high">罰款：最高 5000萬人民幣 或 年營收 5%</span>
-      <span class="tag low">適用：處理中國境內用戶數據</span>
-    </div>
-    <p>嚴格的數據本地化要求，物流企業在中國境內產生的重要數據須儲存於中國境內伺服器。跨境傳輸需通過安全評估或簽署標準合同條款（SCCs）。</p>
-  </div>
-
-  <!-- 合規雷達圖 -->
-  <div class="chart-wrap" style="margin-top:20px">
-    <div class="card-title" style="margin-bottom:14px">各法規合規要求強度比較</div>
-    <canvas id="chartRadar" height="100"></canvas>
-  </div>
-</div>
-
-<!-- ════════ S3 架構 ════════ -->
-<div class="page-section" id="s3">
-  <div class="section-header">
-    <span class="section-num">04</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">資安架構</h2>
-    <span class="section-sub">SECURITY ARCHITECTURE</span>
-  </div>
-
-  <!-- 縱深防禦架構 -->
-  <div class="card" style="margin-bottom:16px">
-    <div class="card-title">縱深防禦架構（Defense-in-Depth）</div>
-    <div style="margin-top:16px">
-      <div class="arch-layer">
-        <div class="arch-label">外網層</div>
-        <div class="arch-boxes">
-          <div class="arch-box">WAF</div>
-          <div class="arch-box">DDoS 防護</div>
-          <div class="arch-box">CDN / 過濾</div>
-          <div class="arch-box">DNS 安全</div>
+      <!-- ══ HERO ══ -->
+      <div class="hero fade-up">
+        <!-- Kitty watermark SVG -->
+        <div class="hero-kitty-watermark">
+          <svg width="180" height="180" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="50" cy="54" rx="38" ry="36" fill="#e91e7a"/>
+            <polygon points="18,28 12,8 32,20" fill="#e91e7a"/>
+            <polygon points="82,28 88,8 68,20" fill="#e91e7a"/>
+            <polygon points="20,26 15,12 30,21" fill="#c4185e"/>
+            <polygon points="80,26 85,12 70,21" fill="#c4185e"/>
+            <polygon points="70,10 82,20 94,10 82,0" fill="#c4185e"/>
+            <ellipse cx="82" cy="10" rx="4" ry="4" fill="#fff" opacity=".3"/>
+            <ellipse cx="38" cy="52" rx="4" ry="4.5" fill="#c4185e"/>
+            <ellipse cx="62" cy="52" rx="4" ry="4.5" fill="#c4185e"/>
+            <ellipse cx="50" cy="62" rx="3" ry="2" fill="#c4185e"/>
+          </svg>
+        </div>
+        <div class="kitty-badge">
+          <svg width="20" height="20" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="50" cy="54" rx="38" ry="36" fill="#e91e7a"/>
+            <polygon points="18,28 12,8 32,20" fill="#e91e7a"/>
+            <polygon points="82,28 88,8 68,20" fill="#e91e7a"/>
+            <polygon points="20,26 15,12 30,21" fill="#c4185e"/>
+            <polygon points="80,26 85,12 70,21" fill="#c4185e"/>
+            <polygon points="70,10 82,20 94,10 82,0" fill="#c4185e"/>
+            <ellipse cx="38" cy="52" rx="4" ry="4.5" fill="#fff"/>
+            <ellipse cx="62" cy="52" rx="4" ry="4.5" fill="#fff"/>
+            <ellipse cx="50" cy="62" rx="3" ry="2" fill="#fff" opacity=".8"/>
+          </svg>
+          Hello Kitty × 智慧供應鏈研究
+        </div>
+        <div class="hero-eyebrow">🎀 Academic Research Report · 學術專題報告</div>
+        <h1>從<span>線性供應鏈</span><br/>到<span>智慧網路</span></h1>
+        <p class="hero-desc">
+          全球供應鏈正經歷前所未有的典範轉移——從傳統、單向的線性模型，蛻變為由人工智慧、物聯網、區塊鏈驅動的自適應智慧網路。本報告深入剖析這場轉型的驅動力、技術架構與未來展望。
+        </p>
+        <div class="hero-meta">
+          <div class="hero-pill">📅 2025年研究</div>
+          <div class="hero-pill">🌏 全球視野</div>
+          <div class="hero-pill">🔬 實證研究</div>
+          <div class="hero-pill">📊 數據驅動</div>
+          <div class="hero-pill">🤖 AI 應用</div>
         </div>
       </div>
-      <div style="padding-left:130px"><div class="arch-line"></div><div class="arch-arrow">↓ 過濾後流量</div><div class="arch-line"></div></div>
-      <div class="arch-layer">
-        <div class="arch-label">邊界層</div>
-        <div class="arch-boxes">
-          <div class="arch-box hi">NGFW</div>
-          <div class="arch-box">IDS / IPS</div>
-          <div class="arch-box">VPN / Zero Trust</div>
-          <div class="arch-box">SSL Inspection</div>
+
+      <!-- ══ SECTION 1: INTRO ══ -->
+      <section id="intro">
+        <div class="section-header">
+          <div class="section-num">01</div>
+          <div class="section-title-group">
+            <h2>前言與研究背景</h2>
+            <p>Research Background & Introduction</p>
+          </div>
         </div>
-      </div>
-      <div style="padding-left:130px"><div class="arch-line"></div><div class="arch-arrow">↓ 身份驗證</div><div class="arch-line"></div></div>
-      <div class="arch-layer">
-        <div class="arch-label">應用層</div>
-        <div class="arch-boxes">
-          <div class="arch-box">API Gateway</div>
-          <div class="arch-box hi">MFA / IAM</div>
-          <div class="arch-box">SAST / DAST</div>
-          <div class="arch-box">Secrets Mgmt</div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-val">$19.3T</div>
+            <div class="stat-label">全球供應鏈市值 (2024)</div>
+            <div class="stat-change">↑ 年增 8.2%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">87%</div>
+            <div class="stat-label">企業計畫導入 AI 供應鏈</div>
+            <div class="stat-change">↑ 較2022年增45%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">34%</div>
+            <div class="stat-label">平均成本節省幅度</div>
+            <div class="stat-change">↑ 智慧化後提升</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">2.3×</div>
+            <div class="stat-label">供應鏈速度提升倍數</div>
+            <div class="stat-change">↑ IoT 導入後</div>
+          </div>
         </div>
-      </div>
-      <div style="padding-left:130px"><div class="arch-line"></div><div class="arch-arrow">↓ 加密傳輸</div><div class="arch-line"></div></div>
-      <div class="arch-layer">
-        <div class="arch-label">數據層</div>
-        <div class="arch-boxes">
-          <div class="arch-box">AES-256 加密</div>
-          <div class="arch-box">DLP 方案</div>
-          <div class="arch-box">DB 活動監控</div>
-          <div class="arch-box hi">備份 / 複製</div>
+
+        <div class="card-grid">
+          <div class="card">
+            <span class="card-icon">🎯</span>
+            <h3>研究動機</h3>
+            <p>新冠疫情、地緣政治衝突與氣候變遷暴露出傳統線性供應鏈的脆弱性，促使全球企業加速轉型。</p>
+            <span class="card-badge">動機</span>
+          </div>
+          <div class="card">
+            <span class="card-icon">🔍</span>
+            <h3>研究目的</h3>
+            <p>探討供應鏈從線性模型到智慧網路的演進路徑、關鍵技術與實際效益，提供企業轉型參考。</p>
+            <span class="card-badge">目的</span>
+          </div>
+          <div class="card">
+            <span class="card-icon">📋</span>
+            <h3>研究範疇</h3>
+            <p>涵蓋製造業、零售業、物流業的國際案例，聚焦 AI、IoT、區塊鏈三大技術應用。</p>
+            <span class="card-badge">範疇</span>
+          </div>
+          <div class="card">
+            <span class="card-icon">💡</span>
+            <h3>研究方法</h3>
+            <p>採用文獻回顧、個案研究與量化分析，結合 Gartner、McKinsey 等機構最新報告資料。</p>
+            <span class="card-badge">方法</span>
+          </div>
         </div>
-      </div>
-      <div style="padding-left:130px"><div class="arch-line"></div><div class="arch-arrow">↓ 持續監控</div><div class="arch-line"></div></div>
-      <div class="arch-layer">
-        <div class="arch-label">監控層</div>
-        <div class="arch-boxes">
-          <div class="arch-box hi">SIEM</div>
-          <div class="arch-box">EDR / XDR</div>
-          <div class="arch-box">SOC 24/7</div>
-          <div class="arch-box">Threat Intel</div>
+      </section>
+
+      <div class="paw-divider">🐾 🎀 🐾</div>
+
+      <!-- ══ SECTION 2: EVOLUTION ══ -->
+      <section id="evolution">
+        <div class="section-header">
+          <div class="section-num">02</div>
+          <div class="section-title-group">
+            <h2>供應鏈演進歷程</h2>
+            <p>Evolution of Supply Chain Management</p>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- 成熟度評估 -->
-  <div class="card">
-    <div class="card-title">物流業資安成熟度現況（CMMC 評分）</div>
-    <div class="prog-list" style="margin-top:14px">
-      <div class="prog-item">
-        <label>身份與存取管理 (IAM) <span>72%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:72%"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>網路分段與隔離 <span>58%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:58%"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>資料加密與保護 <span>65%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:65%"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>端點防護 (EDR) <span>81%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:81%"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>OT / IoT 設備安全 <span>34%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:34%;background:linear-gradient(90deg,#7a3030,var(--red))"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>供應商風險管理 <span>41%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:41%;background:linear-gradient(90deg,#7a5020,var(--amber))"></div></div>
-      </div>
-      <div class="prog-item">
-        <label>事件回應 (IR) 計畫 <span>55%</span></label>
-        <div class="prog-track"><div class="prog-fill" style="width:55%"></div></div>
-      </div>
-    </div>
-  </div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot">📦</div>
+            <div class="tl-body">
+              <div class="tl-era">1960s – 1980s</div>
+              <h3>實體物流時代</h3>
+              <p>以製造為核心，關注原物料採購、生產排程與成品配送。供應鏈管理著重倉儲、運輸效率，資訊流通緩慢，需求預測全靠經驗法則。企業間合作方式主要為電話、傳真。</p>
+              <div class="tl-tags">
+                <span class="tl-tag">倉儲管理</span>
+                <span class="tl-tag">批量採購</span>
+                <span class="tl-tag">人工排程</span>
+              </div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot">💻</div>
+            <div class="tl-body">
+              <div class="tl-era">1990s – 2000s</div>
+              <h3>ERP 整合時代</h3>
+              <p>企業資源規劃（ERP）系統興起，打通內部財務、製造、採購流程。EDI 電子資料交換開始連結供應商，供應鏈開始數位化，但仍以單一企業內部整合為主，跨企業協作有限。</p>
+              <div class="tl-tags">
+                <span class="tl-tag">ERP 系統</span>
+                <span class="tl-tag">EDI 交換</span>
+                <span class="tl-tag">流程自動化</span>
+              </div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot">🌐</div>
+            <div class="tl-body">
+              <div class="tl-era">2000s – 2015</div>
+              <h3>網際網路與全球化時代</h3>
+              <p>電商崛起、全球化佈局驅動供應鏈延伸至全球。雲端 SCM 平台、RFID 追蹤技術引入，資訊流通速度加快。但資訊碎片化仍嚴重，「長鞭效應」問題依然存在。</p>
+              <div class="tl-tags">
+                <span class="tl-tag">雲端平台</span>
+                <span class="tl-tag">RFID 追蹤</span>
+                <span class="tl-tag">全球採購</span>
+                <span class="tl-tag">電商整合</span>
+              </div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot">🤖</div>
+            <div class="tl-body">
+              <div class="tl-era">2015 – 2020</div>
+              <h3>數位化與 IoT 時代</h3>
+              <p>工業 4.0 浪潮帶動 IoT 感測器大量部署，即時監控從工廠延伸至運輸、倉儲。大數據分析平台開始實現需求預測自動化，供應鏈可視性大幅提升。</p>
+              <div class="tl-tags">
+                <span class="tl-tag">IoT 感測</span>
+                <span class="tl-tag">大數據</span>
+                <span class="tl-tag">工業 4.0</span>
+                <span class="tl-tag">預測分析</span>
+              </div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot">🌟</div>
+            <div class="tl-body">
+              <div class="tl-era">2020s – 現在</div>
+              <h3>智慧供應網路時代</h3>
+              <p>AI、生成式 AI、數位分身（Digital Twin）、區塊鏈共同構建多節點、自適應的智慧網路。供應鏈不再是單向線性，而是多向、即時、自我優化的生態系統，能夠自動感知、決策、執行。</p>
+              <div class="tl-tags">
+                <span class="tl-tag">AI / GenAI</span>
+                <span class="tl-tag">數位分身</span>
+                <span class="tl-tag">區塊鏈</span>
+                <span class="tl-tag">自適應網路</span>
+                <span class="tl-tag">生態系統</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-  <!-- NIST CSF -->
-  <div class="grid-3" style="margin-top:16px">
-    <div class="card">
-      <div class="card-title" style="color:var(--neon)">識別 (Identify)</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>資產盤點與分類</li>
-        <li>供應商風險評級</li>
-        <li>業務影響分析 BIA</li>
-      </ul>
-    </div>
-    <div class="card">
-      <div class="card-title" style="color:var(--blue)">保護 (Protect)</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>Zero Trust 架構</li>
-        <li>MFA 強制啟用</li>
-        <li>資安意識訓練</li>
-      </ul>
-    </div>
-    <div class="card">
-      <div class="card-title" style="color:var(--amber)">偵測 (Detect)</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>SIEM 集中日誌</li>
-        <li>使用者行為分析 UEBA</li>
-        <li>IoT 異常偵測</li>
-      </ul>
-    </div>
-    <div class="card">
-      <div class="card-title" style="color:var(--red)">回應 (Respond)</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>IR Playbook 制定</li>
-        <li>SOAR 自動化回應</li>
-        <li>72hr 外洩通報</li>
-      </ul>
-    </div>
-    <div class="card">
-      <div class="card-title" style="color:var(--mil-green2)">復原 (Recover)</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>RTO / RPO 目標設定</li>
-        <li>異地備份驗證</li>
-        <li>演練與改善</li>
-      </ul>
-    </div>
-    <div class="card">
-      <div class="card-title" style="color:var(--text-muted)">治理 (Govern) ★NEW</div>
-      <ul style="font-size:13px;color:var(--text-base);padding-left:16px;line-height:1.9">
-        <li>CISO 職位設立</li>
-        <li>資安政策委員會</li>
-        <li>KPI 定期審查</li>
-      </ul>
-    </div>
-  </div>
-</div>
+      <div class="paw-divider">🐾 🎀 🐾</div>
 
-<!-- ════════ S4 案例研究 ════════ -->
-<div class="page-section" id="s4">
-  <div class="section-header">
-    <span class="section-num">05</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">案例研究</h2>
-    <span class="section-sub">CASE STUDIES</span>
-  </div>
+      <!-- ══ SECTION 3: COMPARISON ══ -->
+      <section id="comparison">
+        <div class="section-header">
+          <div class="section-num">03</div>
+          <div class="section-title-group">
+            <h2>線性供應鏈 vs 智慧供應網路</h2>
+            <p>Linear vs Smart Supply Network — Comparative Analysis</p>
+          </div>
+        </div>
 
-  <div class="case-card">
-    <div class="case-head">
-      <span class="case-num">CASE 01</span>
-      <span class="case-title">NotPetya 攻擊馬士基（2017）</span>
-      <span class="tag high" style="margin-left:auto">CRITICAL</span>
-    </div>
-    <div class="case-body">
-      <p>全球最大航運公司馬士基（Maersk）遭受 NotPetya 勒索軟體攻擊，導致全球 76 個港口、45,000 台電腦、4,000 台伺服器在數小時內癱瘓。</p>
-      <p><strong style="color:var(--text-hi)">攻擊手法：</strong>透過烏克蘭稅務軟體 M.E.Doc 的更新機制植入惡意代碼，利用 EternalBlue 漏洞橫向擴散，目的是破壞而非勒贖。</p>
-      <p><strong style="color:var(--text-hi)">關鍵教訓：</strong>供應鏈軟體更新驗證機制的重要性；網路微分段可大幅限制橫向移動範圍。</p>
-      <div class="impact-row">
-        <div class="impact-chip"><strong>損失</strong> $3 億美元</div>
-        <div class="impact-chip"><strong>停擺</strong> 10 天</div>
-        <div class="impact-chip"><strong>重建</strong> 45,000 台電腦</div>
-        <div class="impact-chip"><strong>處理量</strong> 下降 20%</div>
-      </div>
-    </div>
-  </div>
+        <div style="overflow-x:auto; margin-bottom: 24px;">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>比較維度</th>
+                <th>線性供應鏈</th>
+                <th>智慧供應網路</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>結構形態</strong></td>
+                <td><span class="dot-bad">▶</span> 單向線性、階層式</td>
+                <td><span class="dot-good">✦</span> 多節點網狀、去中心化</td>
+              </tr>
+              <tr>
+                <td><strong>資訊流通</strong></td>
+                <td><span class="dot-bad">▶</span> 批次、延遲、片段化</td>
+                <td><span class="dot-good">✦</span> 即時、全面、共享</td>
+              </tr>
+              <tr>
+                <td><strong>決策方式</strong></td>
+                <td><span class="dot-bad">▶</span> 人工判斷、經驗導向</td>
+                <td><span class="dot-good">✦</span> AI 驅動、資料導向</td>
+              </tr>
+              <tr>
+                <td><strong>需求預測</strong></td>
+                <td><span class="dot-bad">▶</span> 歷史移動平均、低精度</td>
+                <td><span class="dot-good">✦</span> 機器學習、即時動態調整</td>
+              </tr>
+              <tr>
+                <td><strong>風險管理</strong></td>
+                <td><span class="dot-bad">▶</span> 被動回應，反應慢</td>
+                <td><span class="dot-good">✦</span> 預測性、主動預警</td>
+              </tr>
+              <tr>
+                <td><strong>可視度</strong></td>
+                <td><span class="dot-bad">▶</span> 局部可見，盲點多</td>
+                <td><span class="dot-good">✦</span> 端對端全鏈可視</td>
+              </tr>
+              <tr>
+                <td><strong>彈性與韌性</strong></td>
+                <td><span class="dot-bad">▶</span> 剛性、難快速調整</td>
+                <td><span class="dot-good">✦</span> 自適應、高韌性</td>
+              </tr>
+              <tr>
+                <td><strong>碳足跡管理</strong></td>
+                <td><span class="dot-bad">▶</span> 難追蹤，缺乏數據</td>
+                <td><span class="dot-good">✦</span> 即時監測，優化排碳</td>
+              </tr>
+              <tr>
+                <td><strong>協作模式</strong></td>
+                <td><span class="dot-bad">▶</span> 雙邊合約，資訊封閉</td>
+                <td><span class="dot-good">✦</span> 生態系共享，開放平台</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-  <div class="case-card">
-    <div class="case-head">
-      <span class="case-num">CASE 02</span>
-      <span class="case-title">FedEx TNT 勒索攻擊（2017）</span>
-      <span class="tag high" style="margin-left:auto">HIGH</span>
-    </div>
-    <div class="case-body">
-      <p>FedEx 旗下 TNT Express 在 NotPetya 攻擊中損失慘重，歐洲配送網路嚴重中斷，部分系統需數月才能完全恢復。</p>
-      <p><strong style="color:var(--text-hi)">攻擊手法：</strong>相同的 NotPetya 惡意軟體，但 TNT 因缺乏有效的備份恢復計畫，復原時間遠比馬士基更長。</p>
-      <p><strong style="color:var(--text-hi)">關鍵教訓：</strong>備份不等於可用的恢復能力；需定期演練完整 DR 流程並驗證 RTO/RPO。</p>
-      <div class="impact-row">
-        <div class="impact-chip"><strong>損失</strong> $4 億美元</div>
-        <div class="impact-chip"><strong>客戶流失</strong> 永久部分</div>
-        <div class="impact-chip"><strong>股價</strong> 下跌 8%</div>
-      </div>
-    </div>
-  </div>
+        <!-- Progress bars showing improvement -->
+        <div class="chart-wrap">
+          <h3>智慧化帶來的關鍵指標改善</h3>
+          <p class="chart-sub">相較傳統線性模型的提升幅度（%）</p>
+          <div class="prog-item">
+            <div class="prog-label"><span>需求預測準確率</span><span>+78%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:78%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>庫存成本降低</span><span>+65%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:65%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>訂單履行速度</span><span>+82%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:82%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>供應鏈可視度</span><span>+91%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:91%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>碳排放減少</span><span>+43%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:43%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>異常事件響應速度</span><span>+87%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:87%"></div></div>
+          </div>
+        </div>
+      </section>
 
-  <div class="case-card">
-    <div class="case-head">
-      <span class="case-num">CASE 03</span>
-      <span class="case-title">Log4Shell 衝擊全球物流 API（2021）</span>
-      <span class="tag medium" style="margin-left:auto">HIGH</span>
-    </div>
-    <div class="case-body">
-      <p>Log4j 零日漏洞（CVE-2021-44228）曝光後，全球數千家物流公司使用的 WMS、TMS 等 Java 應用受影響，攻擊者在 48 小時內即開始大規模掃描。</p>
-      <p><strong style="color:var(--text-hi)">攻擊手法：</strong>透過貨運追蹤號碼欄位注入 JNDI 指令，遠端執行程式碼，進而建立後門。</p>
-      <p><strong style="color:var(--text-hi)">關鍵教訓：</strong>SBOM（軟體物料清單）的重要性；第三方函式庫的即時漏洞管理機制。</p>
-      <div class="impact-row">
-        <div class="impact-chip"><strong>影響範圍</strong> 全球 40%+ Java 應用</div>
-        <div class="impact-chip"><strong>修補時間</strong> 平均 72 小時</div>
-        <div class="impact-chip"><strong>受影響廠商</strong> 數千家</div>
-      </div>
-    </div>
-  </div>
+      <div class="paw-divider">🐾 🎀 🐾</div>
 
-  <!-- 時間軸 -->
-  <div class="card" style="margin-top:10px">
-    <div class="card-title">重大物流資安事件時間軸</div>
-    <ul class="timeline" style="margin-top:16px">
-      <li>
-        <div class="tl-year">2017</div>
-        <div class="tl-title">NotPetya 摧毀馬士基全球系統</div>
-        <div class="tl-desc">史上損失最慘重的網路攻擊之一，重新定義供應鏈攻擊威脅模型。</div>
-      </li>
-      <li>
-        <div class="tl-year">2020</div>
-        <div class="tl-title">SolarWinds 攻擊滲透物流軟體供應商</div>
-        <div class="tl-desc">多家企業資源規劃（ERP）廠商受波及，強化 SBOM 管理意識。</div>
-      </li>
-      <li>
-        <div class="tl-year">2021</div>
-        <div class="tl-title">Log4Shell 零日漏洞爆發</div>
-        <div class="tl-desc">全球物流 Java 應用大規模受影響，加速企業採用 SBOM 與漏洞情資訂閱。</div>
-      </li>
-      <li>
-        <div class="tl-year">2022</div>
-        <div class="tl-title">科技業制裁俄羅斯引發供應鏈資安重組</div>
-        <div class="tl-desc">地緣政治風險成為供應鏈資安新變數，企業開始「去風險化」策略。</div>
-      </li>
-      <li>
-        <div class="tl-year">2023</div>
-        <div class="tl-title">MOVEit 零日影響全球物流檔案傳輸</div>
-        <div class="tl-desc">Cl0p 勒索組織利用 MOVEit 傳輸工具漏洞，竊取多家物流公司文件。</div>
-      </li>
-      <li>
-        <div class="tl-year">2024–25</div>
-        <div class="tl-title">AI 驅動的自動化攻擊興起</div>
-        <div class="tl-desc">攻擊者運用 LLM 生成高度客製化釣魚攻擊，針對物流客服人員。</div>
-      </li>
-    </ul>
-  </div>
-</div>
+      <!-- ══ SECTION 4: TECHNOLOGY ══ -->
+      <section id="technology">
+        <div class="section-header">
+          <div class="section-num">04</div>
+          <div class="section-title-group">
+            <h2>核心技術架構</h2>
+            <p>Core Technology Stack for Smart Supply Network</p>
+          </div>
+        </div>
 
-<!-- ════════ S5 建議對策 ════════ -->
-<div class="page-section" id="s5">
-  <div class="section-header">
-    <span class="section-num">06</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">建議對策</h2>
-    <span class="section-sub">RECOMMENDATIONS</span>
-  </div>
+        <div class="tech-grid">
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">🤖</div>
+              <h3>人工智慧 & 機器學習</h3>
+            </div>
+            <p>AI 是智慧供應鏈的大腦，從需求預測、路由優化到供應商評分，全面賦能決策自動化。</p>
+            <ul class="tech-list">
+              <li>深度學習需求預測（LSTM、Transformer）</li>
+              <li>強化學習路由與排程優化</li>
+              <li>NLP 供應商合約風險分析</li>
+              <li>電腦視覺倉儲品質檢測</li>
+              <li>生成式 AI 採購談判輔助</li>
+            </ul>
+          </div>
 
-  <div class="rec-grid">
-    <div class="rec-card" style="border-top:2px solid var(--neon)">
-      <div class="rec-icon">🔐</div>
-      <h4>Zero Trust 架構導入</h4>
-      <p>移除隱性信任假設，所有存取請求須持續驗證身份、裝置健康狀態與權限範圍。</p>
-      <ul>
-        <li>強制 MFA + 條件存取政策</li>
-        <li>微分段限制橫向移動</li>
-        <li>特權帳號即時存取 (JIT)</li>
-      </ul>
-    </div>
-    <div class="rec-card" style="border-top:2px solid var(--amber)">
-      <div class="rec-icon">🏭</div>
-      <h4>OT/IoT 安全強化</h4>
-      <p>物流設施的倉儲機器人、RFID、GPS 裝置是被忽略的攻擊面，需獨立防護策略。</p>
-      <ul>
-        <li>OT 網路與 IT 網路實體隔離</li>
-        <li>IoT 設備韌體簽章驗證</li>
-        <li>被動式 OT 資產發現工具</li>
-      </ul>
-    </div>
-    <div class="rec-card" style="border-top:2px solid var(--blue)">
-      <div class="rec-icon">📦</div>
-      <h4>供應商風險管理（TPRM）</h4>
-      <p>第三方合作夥伴的資安水準直接決定整體供應鏈韌性。</p>
-      <ul>
-        <li>供應商資安評分卡（年度審查）</li>
-        <li>API 介面安全合約要求</li>
-        <li>SBOM 強制提交機制</li>
-      </ul>
-    </div>
-    <div class="rec-card" style="border-top:2px solid var(--red)">
-      <div class="rec-icon">🚨</div>
-      <h4>事件回應計畫（IRP）</h4>
-      <p>資安事件不可避免，縮短 MTTD/MTTR 是降低損失的關鍵槓桿。</p>
-      <ul>
-        <li>分情境 IR Playbook（勒索、外洩、DDoS）</li>
-        <li>每季桌面演練（Tabletop Exercise）</li>
-        <li>外部 IR 公司預簽合約</li>
-      </ul>
-    </div>
-    <div class="rec-card" style="border-top:2px solid var(--mil-green)">
-      <div class="rec-icon">🛡</div>
-      <h4>數據分類與 DLP</h4>
-      <p>依資料敏感度建立分級制度，確保個人資料與商業機密受差異化保護。</p>
-      <ul>
-        <li>四級分類：公開 / 內部 / 機密 / 最高機密</li>
-        <li>DLP 工具監控非授權傳輸</li>
-        <li>靜態加密 + 傳輸加密 (TLS 1.3+)</li>
-      </ul>
-    </div>
-    <div class="rec-card" style="border-top:2px solid var(--text-muted)">
-      <div class="rec-icon">📊</div>
-      <h4>資安治理與合規</h4>
-      <p>將資安融入企業治理結構，由董事會層級驅動而非僅 IT 部門責任。</p>
-      <ul>
-        <li>設立 CISO 並直接向 CEO 彙報</li>
-        <li>ISO 27001 / SOC 2 Type II 認證</li>
-        <li>資安 KPI 納入董事會報告</li>
-      </ul>
-    </div>
-  </div>
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">📡</div>
+              <h3>物聯網（IoT）感知層</h3>
+            </div>
+            <p>IoT 感測器網絡如同神經系統，持續採集供應鏈全鏈環境與狀態數據。</p>
+            <ul class="tech-list">
+              <li>溫溼度感測器（冷鏈追蹤）</li>
+              <li>GPS 即時位置追蹤</li>
+              <li>RFID 自動化識別</li>
+              <li>工廠設備 OEE 監控</li>
+              <li>Edge Computing 邊緣運算處理</li>
+            </ul>
+          </div>
 
-  <!-- 優先順序矩陣圖 -->
-  <div class="chart-wrap" style="margin-top:24px">
-    <div class="card-title" style="margin-bottom:14px">建議措施優先級 × 投資報酬（ROI Matrix）</div>
-    <canvas id="chartROI" height="100"></canvas>
-  </div>
-</div>
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">⛓️</div>
+              <h3>區塊鏈與智慧合約</h3>
+            </div>
+            <p>區塊鏈建立不可篡改的信任基礎，解決多方協作中的數據真實性問題。</p>
+            <ul class="tech-list">
+              <li>食品溯源（農場到餐桌）</li>
+              <li>藥品冷鏈合規驗證</li>
+              <li>智慧合約自動付款</li>
+              <li>碳足跡數據不可篡改記錄</li>
+              <li>跨境貿易文件數位化</li>
+            </ul>
+          </div>
 
-<!-- ════════ S6 影片資源 ════════ -->
-<div class="page-section" id="s6">
-  <div class="section-header">
-    <span class="section-num">07</span>
-    <svg class="jet-sm" viewBox="0 0 200 340" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="170" rx="10" ry="110" fill="#39ff7a"/><polygon points="100,20 90,80 110,80" fill="#39ff7a"/><polygon points="100,130 20,230 40,240 100,160 160,240 180,230" fill="#39ff7a"/><polygon points="100,240 50,310 70,315 100,260 130,315 150,310" fill="#39ff7a"/><polygon points="100,100 65,140 75,145 100,115 125,145 135,140" fill="#39ff7a"/></svg>
-    <h2 class="section-title">影片資源</h2>
-    <span class="section-sub">VIDEO RESOURCES</span>
-  </div>
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">🌐</div>
+              <h3>數位分身（Digital Twin）</h3>
+            </div>
+            <p>建立供應鏈的虛擬鏡像，在虛擬環境中模擬、測試與優化實體供應鏈決策。</p>
+            <ul class="tech-list">
+              <li>工廠產線虛擬仿真</li>
+              <li>物流路線情境模擬</li>
+              <li>供應中斷壓力測試</li>
+              <li>需求波動情境規劃</li>
+              <li>新產品上市供應模擬</li>
+            </ul>
+          </div>
 
-  <div class="video-wrap">
-    <div class="video-head">
-      <span class="tag mil">▶ 影片 01</span>
-      <h4>Cybersecurity in the Supply Chain — 供應鏈資安全覽</h4>
-    </div>
-    <div class="video-container">
-      <div class="video-placeholder" id="vp1">
-        <div class="play-btn" onclick="loadVideo('v1','https://www.youtube.com/embed/Pm71YB-RsGM')">▶</div>
-        <p>點擊播放</p>
-      </div>
-      <iframe id="v1" src="" style="display:none" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-    </div>
-  </div>
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">☁️</div>
+              <h3>雲端平台與 API 生態</h3>
+            </div>
+            <p>雲端架構打通企業邊界，讓供應鏈各方節點得以實時共享數據與服務。</p>
+            <ul class="tech-list">
+              <li>多雲 SCM 平台（SAP, Oracle）</li>
+              <li>開放 API 供應商整合</li>
+              <li>無伺服器事件驅動架構</li>
+              <li>微服務供應鏈模組化</li>
+              <li>低代碼流程自動化</li>
+            </ul>
+          </div>
 
-  <div class="video-wrap">
-    <div class="video-head">
-      <span class="tag mil">▶ 影片 02</span>
-      <h4>Cybersecurity Risks in Supply Chain Data Sharing — 物流數據共享的資安風險</h4>
-    </div>
-    <div class="video-container">
-      <div class="video-placeholder" id="vp2">
-        <div class="play-btn" onclick="loadVideo('v2','https://www.youtube.com/embed/Bz4ijEOerZk')">▶</div>
-        <p>點擊播放</p>
-      </div>
-      <iframe id="v2" src="" style="display:none" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-    </div>
-  </div>
+          <div class="tech-card">
+            <div class="tech-card-head">
+              <div class="tech-icon">🛡️</div>
+              <h3>網路安全與資安韌性</h3>
+            </div>
+            <p>智慧化帶來更大攻擊面，資安成為智慧供應鏈不可或缺的基礎建設。</p>
+            <ul class="tech-list">
+              <li>零信任架構（Zero Trust）</li>
+              <li>供應商風險評分系統</li>
+              <li>AI 異常行為偵測</li>
+              <li>端對端資料加密</li>
+              <li>供應鏈資安事件響應計畫</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-  <!-- 本地影片示範 -->
-  <div class="video-wrap">
-    <div class="video-head">
-      <span class="tag mil">▶ 影片 03</span>
-      <h4>AI & Cybersecurity — AI 時代的供應鏈資安防護</h4>
-    </div>
-    <div class="video-container">
-      <div class="video-placeholder" id="vp3">
-        <div class="play-btn" onclick="loadVideo('v3','https://www.youtube.com/embed/PmRTxImOwNs')">▶</div>
-        <p>點擊播放</p>
-      </div>
-      <iframe id="v3" src="" style="display:none" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-    </div>
-  </div>
+      <div class="paw-divider">🐾 🎀 🐾</div>
 
-  <!-- 嵌入說明 -->
-  <div class="card" style="margin-top:20px">
-    <div class="card-title">影片嵌入方法說明</div>
-    <div style="background:var(--bg-base);border:1px solid var(--border-hi);border-radius:var(--radius);padding:16px;margin-top:12px;font-family:var(--font-mono);font-size:12.5px;color:var(--text-base);line-height:2;overflow-x:auto">
-      <div style="color:var(--text-muted)">/* YouTube 嵌入 */</div>
-      <div><span style="color:var(--neon)">&lt;iframe</span> <span style="color:var(--amber)">src</span>="https://www.youtube.com/embed/<span style="color:var(--red)">VIDEO_ID</span>"<span style="color:var(--neon)">&gt;&lt;/iframe&gt;</span></div>
-      <br>
-      <div style="color:var(--text-muted)">/* 本地 MP4 */</div>
-      <div><span style="color:var(--neon)">&lt;video</span> controls<span style="color:var(--neon)">&gt;</span></div>
-      <div>&nbsp;&nbsp;<span style="color:var(--neon)">&lt;source</span> <span style="color:var(--amber)">src</span>="<span style="color:var(--red)">videos/your-file.mp4</span>" type="video/mp4"<span style="color:var(--neon)">&gt;</span></div>
-      <div><span style="color:var(--neon)">&lt;/video&gt;</span></div>
-    </div>
-  </div>
-</div>
+      <!-- ══ SECTION 5: TRENDS ══ -->
+      <section id="trends">
+        <div class="section-header">
+          <div class="section-num">05</div>
+          <div class="section-title-group">
+            <h2>趨勢數據分析</h2>
+            <p>Quantitative Trend Analysis — Market & Technology Adoption</p>
+          </div>
+        </div>
 
-</div><!-- /content -->
-</main>
+        <div class="chart-row">
+          <div class="chart-wrap">
+            <h3>全球智慧供應鏈市場規模</h3>
+            <p class="chart-sub">2019–2028年市場規模（十億美元）及年複合成長率</p>
+            <div class="chart-container">
+              <canvas id="chartMarket" height="220"></canvas>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <h3>關鍵技術採用率趨勢</h3>
+            <p class="chart-sub">2020–2025年各技術在大型企業供應鏈的採用率（%）</p>
+            <div class="chart-container">
+              <canvas id="chartAdoption" height="220"></canvas>
+            </div>
+          </div>
+        </div>
 
+        <div class="chart-row">
+          <div class="chart-wrap">
+            <h3>供應鏈中斷風險來源分佈</h3>
+            <p class="chart-sub">2024年企業報告的主要中斷風險來源（%）</p>
+            <div class="chart-container" style="max-width:340px; margin:0 auto;">
+              <canvas id="chartRisk" height="280"></canvas>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <h3>智慧化投資 ROI 分析</h3>
+            <p class="chart-sub">不同智慧化成熟度企業的平均 ROI（%，3年期）</p>
+            <div class="chart-container">
+              <canvas id="chartROI" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="paw-divider">🐾 🎀 🐾</div>
+
+      <!-- ══ SECTION 6: CASES ══ -->
+      <section id="cases">
+        <div class="section-header">
+          <div class="section-num">06</div>
+          <div class="section-title-group">
+            <h2>國際標竿案例</h2>
+            <p>Global Benchmark Case Studies</p>
+          </div>
+        </div>
+
+        <div class="case-grid">
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">🛒</span>
+              <h3>零售巨頭智慧補貨革命</h3>
+              <div class="company">Walmart · 美國零售業</div>
+            </div>
+            <div class="case-body">
+              <p>Walmart 整合 10 萬個 IoT 感測器、機器學習需求預測引擎與區塊鏈食品溯源系統，打造端對端智慧供應鏈。透過 Eden 食品品質判斷 AI，每年減少數億美元食品浪費。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">-16%</span>
+                  <span class="kpi-label">庫存成本</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">98.5%</span>
+                  <span class="kpi-label">上架率</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">2.2s</span>
+                  <span class="kpi-label">食品追蹤時間</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">📦</span>
+              <h3>快時尚零庫存供應模式</h3>
+              <div class="company">Zara / Inditex · 西班牙時尚業</div>
+            </div>
+            <div class="case-body">
+              <p>Zara 以門市 POS 即時銷售數據直連設計與生產決策，2週即可完成從設計到上架，配合數位分身模擬生產計畫，大幅降低存貨過剩風險。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">14天</span>
+                  <span class="kpi-label">設計到上架</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">-50%</span>
+                  <span class="kpi-label">庫存過剩</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">+25%</span>
+                  <span class="kpi-label">利潤率</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">🚗</span>
+              <h3>汽車零件供應鏈數位雙胞胎</h3>
+              <div class="company">BMW Group · 德國汽車業</div>
+            </div>
+            <div class="case-body">
+              <p>BMW 建立整條供應鏈的數位分身，對 3,000 多家供應商進行即時風險評分，並利用生成式 AI 自動優化採購合約條款，顯著提升供應鏈韌性。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">3,000+</span>
+                  <span class="kpi-label">供應商監控</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">-30%</span>
+                  <span class="kpi-label">中斷事件</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">+40%</span>
+                  <span class="kpi-label">響應效率</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">💊</span>
+              <h3>冷鏈藥品區塊鏈溯源</h3>
+              <div class="company">Pfizer · 全球製藥業</div>
+            </div>
+            <div class="case-body">
+              <p>Pfizer 與 IBM Food Trust 合作，利用區塊鏈記錄疫苗從生產到配送的全程溫度與位置數據，確保冷鏈完整性，同時滿足各國監管合規要求。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">100%</span>
+                  <span class="kpi-label">冷鏈可追蹤</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">-70%</span>
+                  <span class="kpi-label">文件處理時間</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">零</span>
+                  <span class="kpi-label">合規違規</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">🏭</span>
+              <h3>製造業 AI 預測性維護</h3>
+              <div class="company">Siemens · 德國工業自動化</div>
+            </div>
+            <div class="case-body">
+              <p>Siemens 在全球工廠部署 AI 預測性維護系統，透過震動、溫度等感測數據，提前預測設備故障，大幅降低非計畫停機率，確保生產供應穩定性。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">-45%</span>
+                  <span class="kpi-label">非計畫停機</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">+20%</span>
+                  <span class="kpi-label">OEE 設備效率</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">$1.2B</span>
+                  <span class="kpi-label">年度節省</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-header">
+              <span class="case-emoji">🌿</span>
+              <h3>永續供應鏈碳足跡管理</h3>
+              <div class="company">Unilever · 全球消費品業</div>
+            </div>
+            <div class="case-body">
+              <p>Unilever 利用 AI 分析 68,000 家供應商的碳排放數據，建立供應商永續評分系統，將 ESG 指標納入採購決策，2030年前實現供應鏈淨零排放目標。</p>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-val">68K+</span>
+                  <span class="kpi-label">供應商監控</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">-39%</span>
+                  <span class="kpi-label">碳排放</span>
+                </div>
+                <div class="kpi-item">
+                  <span class="kpi-val">2030</span>
+                  <span class="kpi-label">淨零目標年</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="paw-divider">🐾 🎀 🐾</div>
+
+      <!-- ══ SECTION 7: VIDEOS ══ -->
+      <section id="videos">
+        <div class="section-header">
+          <div class="section-num">07</div>
+          <div class="section-title-group">
+            <h2>影音延伸資源</h2>
+            <p>Video Resources — Supplementary Learning Materials</p>
+          </div>
+        </div>
+
+        <div class="video-grid">
+          <div class="video-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/UisTMnKXpnk"
+                title="Supply Chain Management Explained"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+            <div class="video-meta">
+              <h4>供應鏈管理完整解析</h4>
+              <p>從基礎概念到現代智慧供應鏈的全面介紹，適合入門者建立整體框架。</p>
+              <span class="vid-tag">🎓 入門必看</span>
+            </div>
+          </div>
+
+          <div class="video-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/ywP2-t_OASE"
+                title="AI in Supply Chain"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+            <div class="video-meta">
+              <h4>AI 如何革命供應鏈管理</h4>
+              <p>深入探討機器學習、預測性分析在現代供應鏈中的具體應用場景。</p>
+              <span class="vid-tag">🤖 AI 應用</span>
+            </div>
+          </div>
+
+          <div class="video-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/aKB79JCz3sQ"
+                title="Digital Twin Supply Chain"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+            <div class="video-meta">
+              <h4>數位分身在供應鏈的應用</h4>
+              <p>說明數位孿生技術如何讓企業在虛擬環境中模擬和優化實體供應鏈。</p>
+              <span class="vid-tag">🌐 數位分身</span>
+            </div>
+          </div>
+
+          <div class="video-card">
+            <div class="video-embed">
+              <!-- Local video placeholder - replace src with actual video path -->
+              <div class="video-placeholder" onclick="loadLocalVideo(this)">
+                <div class="play-btn">▶</div>
+                <p><strong>本地影片上傳區</strong><br/>
+                點擊選擇本地影片檔案<br/>
+                <small>支援 .mp4 / .webm / .mov</small></p>
+                <input type="file" accept="video/*" style="display:none" id="localVideoInput" />
+              </div>
+            </div>
+            <div class="video-meta">
+              <h4>自訂影片 — 您的課程素材</h4>
+              <p>點擊上方播放區可上傳本地影片，支援 MP4、WebM、MOV 格式。</p>
+              <span class="vid-tag">📂 本地上傳</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="paw-divider">🐾 🎀 🐾</div>
+
+      <!-- ══ SECTION 8: CONCLUSION ══ -->
+      <section id="conclusion">
+        <div class="section-header">
+          <div class="section-num">08</div>
+          <div class="section-title-group">
+            <h2>結論與建議</h2>
+            <p>Conclusion & Strategic Recommendations</p>
+          </div>
+        </div>
+
+        <div class="callout" style="margin-bottom: 28px;">
+          <h3>🎯 核心研究發現</h3>
+          <p>本研究確認，供應鏈的智慧化轉型並非單純的技術升級，而是一場涵蓋組織、流程、文化的全方位典範轉移。成功轉型的企業普遍展現出：以數據為決策核心、以生態系取代單鏈思維、以韌性取代效率最大化的新供應鏈哲學。</p>
+          <ul class="callout-list">
+            <li><span class="bullet">✦</span>AI 驅動的需求預測可將預測誤差降低 40-60%，大幅減少「長鞭效應」。</li>
+            <li><span class="bullet">✦</span>IoT 全鏈可視化使供應中斷的平均響應時間從數天縮短至數小時。</li>
+            <li><span class="bullet">✦</span>區塊鏈溯源讓食品召回時間從平均 7 天壓縮至 2 秒，大幅降低風險損失。</li>
+            <li><span class="bullet">✦</span>數位分身技術讓企業可在零風險環境下進行供應鏈情境壓力測試。</li>
+            <li><span class="bullet">✦</span>ESG 整合成為供應鏈競爭力的新核心，永續指標正式進入採購決策。</li>
+          </ul>
+        </div>
+
+        <div class="card-grid">
+          <div class="card">
+            <span class="card-icon">🗺️</span>
+            <h3>建議一：分階段轉型路徑</h3>
+            <p>從基礎數據治理出發，逐步建立可視化平台，再進階至 AI 決策自動化，避免一步到位的高風險大爆炸式轉型。</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">🤝</span>
+            <h3>建議二：建立供應商數位協作平台</h3>
+            <p>打通企業間資料壁壘，建立多方數據共享機制，讓供應鏈網路節點能即時互通資訊，提升整體協作效率。</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">🧠</span>
+            <h3>建議三：培育數位供應鏈人才</h3>
+            <p>技術工具之外，複合型人才（懂供應鏈業務 + 數據科學）是成功轉型的最關鍵資產，需優先投資培育。</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">🌱</span>
+            <h3>建議四：將 ESG 內建於供應鏈核心</h3>
+            <p>不將永續視為合規成本，而是智慧供應鏈的設計原則，將碳追蹤、社會責任評分納入供應商選擇機制。</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="paw-divider">🐾 🎀 🐾</div>
+
+      <!-- ══ SECTION 9: REFERENCES ══ -->
+      <section id="references">
+        <div class="section-header">
+          <div class="section-num">09</div>
+          <div class="section-title-group">
+            <h2>參考文獻</h2>
+            <p>References & Further Reading</p>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 2px solid var(--border); border-radius: var(--r-lg); padding: 28px;">
+          <ol class="ref-list">
+            <li>Gartner (2024). <em>Gartner Top 25 Supply Chains</em>. Gartner Research Report.</li>
+            <li>McKinsey & Company (2023). <em>The digital future of supply chains</em>. McKinsey Global Institute.</li>
+            <li>World Economic Forum (2024). <em>Future of Supply Chain 2024</em>. WEF White Paper.</li>
+            <li>Ivanov, D., & Dolgui, A. (2021). A digital supply chain twin for managing the disruption risks and resilience in the era of Industry 4.0. <em>Production Planning & Control</em>, 32(9), 775–788.</li>
+            <li>Nakamoto, S. (2008). <em>Bitcoin: A Peer-to-Peer Electronic Cash System</em>. — 區塊鏈技術基礎。</li>
+            <li>Chopra, S., & Meindl, P. (2022). <em>Supply Chain Management: Strategy, Planning, and Operation</em> (7th ed.). Pearson.</li>
+            <li>Levi, D. S., Kaminsky, P., & Levi, E. S. (2023). <em>Designing and Managing the Supply Chain</em> (4th ed.). McGraw-Hill.</li>
+            <li>IBM Institute for Business Value (2024). <em>AI-Powered Supply Chains</em>. IBM Research Report.</li>
+            <li>Deloitte Insights (2024). <em>The Smart Supply Chain: From Disruption to Resilience</em>. Deloitte Report.</li>
+            <li>Accenture (2023). <em>Reinventing Supply Chains with AI and Automation</em>. Accenture Research.</li>
+          </ol>
+        </div>
+      </section>
+
+    </div><!-- /content-body -->
+  </main>
+</div><!-- /layout -->
+
+<!-- Back to top -->
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="回到頂端">↑</button>
+
+<!-- ══════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════ -->
 <script>
-/* ─── NAVIGATION ─── */
-const crumbs = {
-  s0:'/ 執行摘要', s1:'/ 威脅分析', s2:'/ 數據隱私法規',
-  s3:'/ 資安架構', s4:'/ 案例研究', s5:'/ 建議對策', s6:'/ 影片資源'
-};
-function showSection(id, el) {
-  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('topbar-crumb').textContent = crumbs[id] || '';
-  if(window.innerWidth <= 900) closeSidebar();
-  window.scrollTo(0, 0);
-  // lazy init charts
-  initCharts(id);
-}
+/* ── Sidebar toggle ── */
+const sidebar  = document.getElementById('sidebar');
+const overlay  = document.getElementById('overlay');
+const hamburger = document.getElementById('hamburger');
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebar-overlay').classList.toggle('show');
-}
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sidebar-overlay').classList.remove('show');
-}
+hamburger.addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('open');
+});
+overlay.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('open');
+});
 
-/* ─── VIDEO ─── */
-function loadVideo(iframeId, src) {
-  const iframe = document.getElementById(iframeId);
-  const ph = document.getElementById('vp'+iframeId.replace('v',''));
-  iframe.src = src + '?autoplay=1';
-  iframe.style.display = 'block';
-  if(ph) ph.style.display = 'none';
-}
+/* ── Active nav on scroll ── */
+const sections  = document.querySelectorAll('section[id]');
+const navItems  = document.querySelectorAll('.nav-item[href^="#"]');
 
-/* ─── CHART COLORS ─── */
-const C = {
-  neon:   '#39ff7a',
-  green:  '#4a7c59',
-  amber:  '#e8a240',
-  red:    '#e05252',
-  blue:   '#4aa8d8',
-  grid:   '#2a3530',
-  text:   '#6b8070',
-  textHi: '#b4c4bb',
-};
-const chartDefaults = {
-  plugins: {
-    legend: { labels: { color: C.textHi, font: { size: 12 } } },
-    tooltip: {
-      backgroundColor: '#1a1f1c',
-      borderColor: '#3a4f45',
-      borderWidth: 1,
-      titleColor: C.neon,
-      bodyColor: C.textHi,
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navItems.forEach(n => n.classList.remove('active'));
+      const active = document.querySelector(`.nav-item[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
     }
-  },
-  scales: {
-    x: { ticks: { color: C.text }, grid: { color: C.grid } },
-    y: { ticks: { color: C.text }, grid: { color: C.grid } }
-  }
-};
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
 
-const inited = new Set();
+sections.forEach(s => observer.observe(s));
 
-function initCharts(id) {
-  if(inited.has(id)) return;
-  inited.add(id);
+/* ── Back to top ── */
+const backTop = document.getElementById('backTop');
+window.addEventListener('scroll', () => {
+  backTop.classList.toggle('visible', window.scrollY > 400);
+});
 
-  if(id === 's0') {
-    new Chart(document.getElementById('chartTrend'), {
-      type: 'line',
-      data: {
-        labels: ['2020','2021','2022','2023','2024','2025E'],
-        datasets: [
-          {
-            label: '已通報資安事件（件）',
-            data: [820, 1050, 1380, 1890, 2847, 3600],
-            borderColor: C.neon, backgroundColor: 'rgba(57,255,122,.08)',
-            fill: true, tension: 0.4, pointBackgroundColor: C.neon,
-            pointRadius: 5, pointHoverRadius: 7
-          },
-          {
-            label: '勒索軟體事件（件）',
-            data: [210, 380, 590, 880, 1340, 1900],
-            borderColor: C.red, backgroundColor: 'rgba(224,82,82,.06)',
-            fill: true, tension: 0.4, pointBackgroundColor: C.red,
-            pointRadius: 5, borderDash: [6,3]
-          },
-          {
-            label: '資料外洩事件（件）',
-            data: [340, 440, 520, 650, 890, 1100],
-            borderColor: C.amber, backgroundColor: 'rgba(232,162,64,.06)',
-            fill: true, tension: 0.4, pointBackgroundColor: C.amber,
-            pointRadius: 5, borderDash: [3,3]
-          }
-        ]
-      },
-      options: { ...chartDefaults, responsive: true, maintainAspectRatio: true }
-    });
-  }
-
-  if(id === 's1') {
-    new Chart(document.getElementById('chartVector'), {
-      type: 'bar',
-      data: {
-        labels: ['釣魚郵件','API漏洞','勒索軟體','內部威脅','DDoS','GPS欺騙','其他'],
-        datasets: [{
-          label: '事件佔比 (%)',
-          data: [34, 22, 18, 10, 7, 4, 5],
-          backgroundColor: [C.red+'cc',C.amber+'cc',C.red+'88',C.blue+'88',C.amber+'66',C.green+'88',C.text+'88'],
-          borderColor: [C.red,C.amber,C.red,C.blue,C.amber,C.green,C.text],
-          borderWidth: 1, borderRadius: 4
-        }]
-      },
-      options: {
-        ...chartDefaults, indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-        plugins: { ...chartDefaults.plugins, legend: { display: false } }
-      }
-    });
-
-    new Chart(document.getElementById('chartSeverity'), {
-      type: 'doughnut',
-      data: {
-        labels: ['CRITICAL','HIGH','MEDIUM','LOW'],
-        datasets: [{
-          data: [28, 38, 24, 10],
-          backgroundColor: [C.red+'cc', C.amber+'cc', C.blue+'cc', C.green+'cc'],
-          borderColor: ['#0d0f0e'],
-          borderWidth: 3, hoverOffset: 8
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'right', labels: { color: C.textHi, padding: 14, font:{size:12} } },
-          tooltip: chartDefaults.plugins.tooltip
-        }
-      }
-    });
-  }
-
-  if(id === 's2') {
-    new Chart(document.getElementById('chartRadar'), {
-      type: 'radar',
-      data: {
-        labels: ['罰款力道','數據本地化','同意機制','外洩通報','跨境傳輸','刪除權'],
-        datasets: [
-          { label: 'GDPR', data: [95,60,90,95,85,95], borderColor:C.blue, backgroundColor:C.blue+'22', pointBackgroundColor:C.blue },
-          { label: 'CCPA/CPRA', data: [70,40,80,60,65,90], borderColor:C.amber, backgroundColor:C.amber+'22', pointBackgroundColor:C.amber },
-          { label: '台灣個資法', data: [55,50,75,70,60,80], borderColor:C.neon, backgroundColor:C.neon+'15', pointBackgroundColor:C.neon },
-          { label: 'PIPL', data: [90,100,85,75,95,80], borderColor:C.red, backgroundColor:C.red+'22', pointBackgroundColor:C.red },
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: true,
-        scales: {
-          r: {
-            ticks: { color: C.text, backdropColor:'transparent', font:{size:10} },
-            grid: { color: C.grid },
-            pointLabels: { color: C.textHi, font:{size:12} },
-            min: 0, max: 100,
-          }
-        },
-        plugins: {
-          legend: { labels: { color: C.textHi, font:{size:12} } },
-          tooltip: chartDefaults.plugins.tooltip
-        }
-      }
-    });
-  }
-
-  if(id === 's5') {
-    new Chart(document.getElementById('chartROI'), {
-      type: 'bubble',
-      data: {
-        datasets: [
-          { label:'Zero Trust', data:[{x:4,y:90,r:20}], backgroundColor:C.neon+'99', borderColor:C.neon },
-          { label:'IR Playbook', data:[{x:2,y:85,r:18}], backgroundColor:C.green+'99', borderColor:C.green },
-          { label:'MFA 導入', data:[{x:1,y:92,r:14}], backgroundColor:C.blue+'99', borderColor:C.blue },
-          { label:'TPRM', data:[{x:5,y:75,r:16}], backgroundColor:C.amber+'99', borderColor:C.amber },
-          { label:'OT安全', data:[{x:8,y:65,r:22}], backgroundColor:C.red+'88', borderColor:C.red },
-          { label:'ISO 27001', data:[{x:7,y:70,r:15}], backgroundColor:C.text+'99', borderColor:C.text },
-          { label:'SIEM/SOC', data:[{x:6,y:80,r:17}], backgroundColor:'#9060d0aa', borderColor:'#9060d0' },
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: true,
-        scales: {
-          x: { title:{ display:true, text:'導入複雜度（月）', color:C.text }, min:0, max:10, ticks:{color:C.text}, grid:{color:C.grid} },
-          y: { title:{ display:true, text:'ROI 效益指數', color:C.text }, min:50, max:100, ticks:{color:C.text}, grid:{color:C.grid} }
-        },
-        plugins: {
-          legend: { labels: { color:C.textHi, font:{size:12} } },
-          tooltip: {
-            ...chartDefaults.plugins.tooltip,
-            callbacks: {
-              label: ctx => `${ctx.dataset.label} — 複雜度:${ctx.parsed.x}月 ROI:${ctx.parsed.y}`
-            }
-          }
-        }
-      }
-    });
-  }
+/* ── Local video upload ── */
+function loadLocalVideo(placeholder) {
+  const input = document.getElementById('localVideoInput');
+  input.click();
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.src = url;
+    video.controls = true;
+    video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000';
+    placeholder.parentElement.appendChild(video);
+    placeholder.style.display = 'none';
+  };
 }
 
-// init first section
-initCharts('s0');
+/* ══════════════════════════════
+   CHART.JS CHARTS
+══════════════════════════════ */
+
+const PINK   = 'rgba(233,30,122,1)';
+const PINK_D = 'rgba(233,30,122,.15)';
+const NAVY   = 'rgba(30,45,90,1)';
+const NAVY_D = 'rgba(30,45,90,.15)';
+const BLUE   = 'rgba(59,130,246,1)';
+const BLUE_D = 'rgba(59,130,246,.15)';
+const GREEN  = 'rgba(34,197,94,1)';
+const AMB    = 'rgba(245,158,11,1)';
+const PURPLE = 'rgba(139,92,246,1)';
+
+const FONT_FAMILY = "'Noto Sans TC', 'Space Grotesk', sans-serif";
+
+Chart.defaults.font.family = FONT_FAMILY;
+Chart.defaults.color = '#6b7280';
+
+/* 1. Market size */
+const ctxMarket = document.getElementById('chartMarket').getContext('2d');
+new Chart(ctxMarket, {
+  type: 'bar',
+  data: {
+    labels: ['2019','2020','2021','2022','2023','2024','2025F','2026F','2027F','2028F'],
+    datasets: [{
+      label: '市場規模（十億美元）',
+      data: [14.2, 15.0, 17.8, 22.4, 28.6, 36.1, 44.7, 54.3, 65.2, 78.0],
+      backgroundColor: [
+        PINK_D,PINK_D,PINK_D,PINK_D,PINK_D,PINK,
+        'rgba(233,30,122,.35)','rgba(233,30,122,.35)',
+        'rgba(233,30,122,.25)','rgba(233,30,122,.25)',
+      ],
+      borderColor: PINK,
+      borderWidth: 2,
+      borderRadius: 6,
+    },{
+      label: 'YoY 成長率 (%)',
+      data: [null, 5.6, 18.7, 25.8, 27.7, 26.2, 23.8, 21.5, 20.1, 19.6],
+      type: 'line',
+      yAxisID: 'y2',
+      borderColor: NAVY,
+      backgroundColor: NAVY_D,
+      borderWidth: 2,
+      pointRadius: 4,
+      pointBackgroundColor: NAVY,
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { mode: 'index', intersect: false }
+    },
+    scales: {
+      y:  { beginAtZero: true, title: { display: true, text: '十億美元', font: { size: 10 } } },
+      y2: { position: 'right', beginAtZero: true, title: { display: true, text: 'YoY (%)', font: { size: 10 } },
+            grid: { drawOnChartArea: false } }
+    }
+  }
+});
+
+/* 2. Adoption rates */
+const ctxAdoption = document.getElementById('chartAdoption').getContext('2d');
+new Chart(ctxAdoption, {
+  type: 'line',
+  data: {
+    labels: ['2020','2021','2022','2023','2024','2025'],
+    datasets: [
+      { label: 'AI / ML', data: [18, 26, 38, 51, 65, 78],
+        borderColor: PINK, backgroundColor: PINK_D, borderWidth: 2.5, pointRadius: 4, tension: 0.4 },
+      { label: 'IoT 感測器', data: [32, 42, 55, 63, 72, 81],
+        borderColor: BLUE, backgroundColor: BLUE_D, borderWidth: 2.5, pointRadius: 4, tension: 0.4 },
+      { label: '區塊鏈溯源', data: [5, 9, 15, 22, 31, 42],
+        borderColor: NAVY, backgroundColor: NAVY_D, borderWidth: 2.5, pointRadius: 4, tension: 0.4 },
+      { label: '數位分身', data: [3, 6, 12, 19, 28, 39],
+        borderColor: PURPLE, backgroundColor: 'rgba(139,92,246,.1)', borderWidth: 2.5, pointRadius: 4, tension: 0.4 },
+      { label: '雲端 SCM', data: [45, 54, 63, 72, 80, 87],
+        borderColor: GREEN, backgroundColor: 'rgba(34,197,94,.1)', borderWidth: 2.5, pointRadius: 4, tension: 0.4 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } },
+      tooltip: { mode: 'index', intersect: false,
+        callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+    },
+    scales: {
+      y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+
+/* 3. Risk donut */
+const ctxRisk = document.getElementById('chartRisk').getContext('2d');
+new Chart(ctxRisk, {
+  type: 'doughnut',
+  data: {
+    labels: ['地緣政治 / 貿易戰', '自然災害 / 氣候', '網路安全攻擊', '供應商財務風險', '需求劇烈波動', '物流延誤', '其他'],
+    datasets: [{
+      data: [24, 18, 16, 14, 13, 11, 4],
+      backgroundColor: [PINK, NAVY, BLUE, AMB, PURPLE, GREEN, '#d1d5db'],
+      borderWidth: 2,
+      borderColor: '#fff',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, padding: 8 } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } }
+    },
+    cutout: '60%',
+  }
+});
+
+/* 4. ROI bar */
+const ctxROI = document.getElementById('chartROI').getContext('2d');
+new Chart(ctxROI, {
+  type: 'bar',
+  data: {
+    labels: ['初始導入\n（可視化）', '數位化\n（ERP+IoT）', '分析優化\n（BI+ML）', '自動化\n（AI決策）', '智慧生態系\n（全整合）'],
+    datasets: [{
+      label: '3年期平均 ROI (%)',
+      data: [42, 87, 134, 198, 267],
+      backgroundColor: [
+        'rgba(233,30,122,.3)',
+        'rgba(233,30,122,.45)',
+        'rgba(233,30,122,.6)',
+        'rgba(233,30,122,.8)',
+        PINK,
+      ],
+      borderColor: PINK,
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ROI: ${ctx.parsed.x}%` } }
+    },
+    scales: {
+      x: { beginAtZero: true, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
 </script>
 </body>
 </html>
